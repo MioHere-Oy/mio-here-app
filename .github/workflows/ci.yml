@@ -31,7 +31,7 @@ jobs:
       - run: python scripts/check_public_tree.py
       - run: flutter build apk --debug
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +43,11 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Record Apple toolchain
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
       - run: flutter build ios --release --no-codesign
       - name: Select iPhone simulator
         run: |
