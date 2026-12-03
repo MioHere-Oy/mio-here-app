@@ -1,0 +1,27 @@
+{
+  "source": "CocoaPods generated Pods-Runner acknowledgements, all resolved Pods covered",
+  "acknowledgements_sha256": "c7d65655ad237fd17b888195372497a5663c148edb359d3b5182aec3f6f72ce4",
+  "podfile_lock_sha256": "ba23724f3b63c5adb47e99f9e674fa4d5b76f36df3c3d102c9a60ea84ade9ac1",
+  "flutter_license_source": "https://github.com/flutter/flutter/blob/3.41.2/LICENSE",
+  "flutter_license_sha256": "a598db94b6290ffbe10b5ecf911057b6a943351c727fdda9e5f2891d68700a20",
+  "output_sha256": "53defbef6c3c7ac76c1c599d00cf2a41b7529aa12f16dec10652f694f82e67da",
+  "components": 16,
+  "pod_versions": {
+    "DKImagePickerController": "4.3.9",
+    "DKPhotoGallery": "0.0.19",
+    "file_picker": "0.0.1",
+    "Flutter": "1.0.0",
+    "flutter_blue_plus_darwin": "0.0.2",
+    "flutter_local_notifications": "0.0.1",
+    "geolocator_apple": "1.2.0",
+    "integration_test": "0.0.1",
+    "nordic_dfu": "8.1.0",
+    "NordicDFU": "4.17.0",
+    "package_info_plus": "0.4.5",
+    "SDWebImage": "5.21.7",
+    "shared_preferences_foundation": "0.0.1",
+    "SwiftyGif": "5.4.5",
+    "url_launcher_ios": "0.0.1",
+    "ZIPFoundation": "0.9.20"
+  }
+}

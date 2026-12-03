@@ -21,6 +21,7 @@ jobs:
           test -d "$DEVELOPER_DIR"
           xcodebuild -version
           flutter pub get
+      - run: bash scripts/install_ios_pods.sh
       - name: Select iOS 26 iPhone
         run: |
           python3 - <<'PY'
@@ -38,6 +39,9 @@ jobs:
               subprocess.run(['xcrun', 'simctl', 'boot', device['udid']], check=True)
           subprocess.run(['xcrun', 'simctl', 'bootstatus', device['udid'], '-b'], check=True)
           PY
+      - name: Build screenshot test app
+        timeout-minutes: 20
+        run: flutter build ios --simulator --debug --target integration_test/store_screenshots_test.dart
       - name: Capture real App screens
         run: |
           set -o pipefail

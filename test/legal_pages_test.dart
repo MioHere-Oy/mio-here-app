@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,57 @@ import 'package:miohere_app/ui/legal_pages.dart';
 import 'package:miohere_app/ui/privacy_page.dart';
 
 void main() {
+  test(
+    'iOS offline notices cover the locked Pods and preserve full licenses',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        registerBundledLicenses();
+        final entries = await loadComponentLicenses();
+        final nordic = entries.singleWhere(
+          (e) => e.name == 'iOS — NordicDFU 4.17.0',
+        );
+        expect(nordic.notices.join('\n'), contains('Nordic Semiconductor'));
+        expect(
+          nordic.notices.join('\n'),
+          contains('THIS SOFTWARE IS PROVIDED'),
+        );
+        final integration = entries.singleWhere(
+          (e) => e.name.startsWith('iOS — integration_test '),
+        );
+        expect(
+          integration.notices.join('\n'),
+          contains('Copyright 2014 The Flutter Authors'),
+        );
+        expect(
+          integration.notices.join('\n'),
+          contains('Neither the name of Google Inc.'),
+        );
+        expect(entries.where((e) => e.name.startsWith('Android — ')), isEmpty);
+        final source =
+            jsonDecode(
+                  File(
+                    'assets/legal/ios-notices.SOURCE.json',
+                  ).readAsStringSync(),
+                )
+                as Map;
+        expect(source['components'], (source['pod_versions'] as Map).length);
+        expect(source['components'], 16);
+        expect(
+          source['output_sha256'],
+          sha256
+              .convert(File('assets/legal/ios-notices.json').readAsBytesSync())
+              .toString(),
+        );
+        expect(
+          source['podfile_lock_sha256'],
+          sha256.convert(File('ios/Podfile.lock').readAsBytesSync()).toString(),
+        );
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
   testWidgets(
     'Privacy summary and full policy address work without a network',
     (tester) async {

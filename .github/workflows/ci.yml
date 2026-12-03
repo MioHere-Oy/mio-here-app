@@ -52,6 +52,7 @@ jobs:
           uname -m
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version | python3 -c 'import sys; version=sys.stdin.read().strip(); print("iOS SDK:", version); assert int(version.split(".")[0]) >= 26, "App Store requires iOS 26 SDK or newer"'
+      - run: bash scripts/install_ios_pods.sh
       - run: flutter build ios --release --no-codesign
       - name: Select iPhone simulator
         run: |
@@ -70,6 +71,9 @@ jobs:
               subprocess.run(['xcrun', 'simctl', 'boot', device['udid']], check=True)
           subprocess.run(['xcrun', 'simctl', 'bootstatus', device['udid'], '-b'], check=True)
           PY
+      - name: Build native map test app
+        timeout-minutes: 20
+        run: flutter build ios --simulator --debug --target integration_test/tmap_native_test.dart
       - name: Test native map on iOS
         run: |
           set -o pipefail

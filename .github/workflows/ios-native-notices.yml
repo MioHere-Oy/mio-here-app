@@ -20,8 +20,7 @@ jobs:
           test -d "$DEVELOPER_DIR"
           xcodebuild -version
           flutter pub get
-          cd ios
-          pod install
+          bash scripts/install_ios_pods.sh
       - name: Collect exact native license metadata
         run: |
           mkdir -p ios-native-notices

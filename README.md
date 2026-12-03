@@ -11,11 +11,12 @@ Maintained by **MioHere Oy**. Original software is released under the [MIT Licen
 - **Tag channels:** interests, conversations and unread counts share one Tags page. Listening and advertising are separate choices. The App shows a local count of recently heard peers, rather than a membership roster.
 - **Text and emoji:** 120-byte Tag messages and native MeshCore private text (up to 160 UTF-8 bytes), identified by Node ID. No editable social profiles, images or voice clips.
 - **Private chats:** open heard nodes from a channel Messages page or tap a message avatar. Conversations retain their first source Tag and locally editable memo labels. Native MeshCore ACKs distinguish radio receipt from sending, timeout or rejection; device receipt is not a read receipt.
-- **Local ignores:** a visible Ignore sender action, preset reasons and custom notes; Settings provides reason editing and removal across all local Tag channels.
+- **Local ignores:** open Ignore sender in a node's details, with preset reasons and custom notes; Settings provides reason editing and removal across all local Tag channels.
 - **Institution feeds:** review signed identities and descriptions, follow institutions, search/collapse categories and display only followed, verified announcements. Imported bare public keys receive explicitly unverified local labels.
 - **Offline maps:** a native TMAP reader renders a single-file map, POIs and offline search. The bundled sample covers Helsinki, with 2,925 named places and Finnish/Swedish name aliases; other regions can be imported.
 - **Tag heatmap:** optional approximate-area contributions, 1 km or coarser, off by default. No individual position markers, tracks or location-sharing channel.
-- **Device management:** battery percentage/voltage, no-PIN pairing, unpairing, server-delivered BLE OTA and device authorization recovery.
+- **Device management:** battery percentage/voltage, no-PIN pairing, unpairing, server-delivered BLE OTA and encrypted recovery-credential import/export. Online authorization recovery requires a separately deployed service and is not enabled in the current public configuration.
+- **Demo mode:** Settings opens an isolated, clearly labelled simulation with channel/private replies and delivery states. Demo data is discarded on exit; actual Bluetooth, LoRa and OTA still require hardware. See [demo behavior and review limits](docs/demo-mode.md).
 - **Business settings:** forwarding hops, path-hash length, receive/retransmit timing, diagnostics, phone-time sync and restart. Air frequency, modulation and transmit power remain read-only.
 - **Languages:** English and Finnish, saved locally. Original messages and user notes are not translated.
 
@@ -24,7 +25,7 @@ Maintained by **MioHere Oy**. Original software is released under the [MIT Licen
 | Target | Scope |
 | --- | --- |
 | Android | Physical BLE, native TMAP and resident background-reception integration |
-| iOS | Project included; native map integration and background reception are not accepted as complete |
+| iOS | Native TMAP tests verified on an iOS 18.5 simulator; current SDK validation, signing and physical BLE/background acceptance remain separate gates |
 | T9 | Physical test platform; current firmware advertises **MioHere T9** |
 | MioHere Card | Firmware targets; T9 substitutes for Card interaction tests, not physical board acceptance |
 

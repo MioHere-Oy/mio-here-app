@@ -109,3 +109,42 @@ signing configuration. After tests or a standalone Gradle inventory task, allow
 Flutter's package/plugin preparation to run; a stale debug registrant can refer
 to the integration-test plugin which is absent from release compilation. Do not
 hand-edit or publish the generated plugin registrant as a workaround.
+
+## iOS builds and store material
+
+The current CI uses Flutter 3.41.2, Xcode 26.3 and the iOS 26 SDK on an Intel
+macOS 15 runner. Local Xcode 26.3 requires macOS 15.6 or later. Install a managed
+Ruby and CocoaPods rather than replacing the operating system's Ruby. Open
+`ios/Runner.xcworkspace` for team/provisioning configuration; keep signing
+certificates and credentials outside the repository.
+
+```sh
+flutter pub get
+bash scripts/install_ios_pods.sh
+flutter build ios --release --no-codesign
+```
+
+`ios/Podfile.lock` pins the resolved native versions. The dependency-install
+helper uses bounded retries for download failures, retaining the package cache;
+it does not hide a final resolution failure. Unsigned compilation and simulator
+tests do not establish physical BLE/background/DFU acceptance or store approval.
+
+The manual `iOS native notices` workflow exports the actual lock and CocoaPods
+acknowledgements. Regenerate the bundled iOS notices after a dependency change:
+
+```sh
+python scripts/prepare_ios_notices.py \
+  --acknowledgements "ios/Pods/Target Support Files/Pods-Runner/Pods-Runner-acknowledgements.plist" \
+  --lock ios/Podfile.lock \
+  --flutter-license "$FLUTTER_ROOT/LICENSE"
+```
+
+The generator rejects uncovered Pods and preserves complete upstream text,
+including Flutter's full BSD terms where a Pod only references them. Source
+hashes and resolved versions accompany the generated JSON. The App selects iOS
+or Android native notices for the running platform.
+
+The manual `iOS store media` workflow drives actual English/Finnish UI on an
+iOS 26 simulator and uploads PNG files. Inspect every image before store use;
+retain the visible demo banner on simulated conversations. Do not substitute
+Android images for iPhone screenshots.

@@ -36,7 +36,11 @@ void registerBundledLicenses() {
     yield LicenseEntryWithLineBreaks(['TMAP SDK 0.2.0'], tmap.join('\n\n'));
     final native =
         jsonDecode(
-              await rootBundle.loadString('assets/legal/android-notices.json'),
+              await rootBundle.loadString(
+                defaultTargetPlatform == TargetPlatform.iOS
+                    ? 'assets/legal/ios-notices.json'
+                    : 'assets/legal/android-notices.json',
+              ),
             )
             as List;
     for (final item in native) {
