@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "MioHere";
+"NSBluetoothAlwaysUsageDescription" = "Connect to your MioHere radio to send and receive nearby radio messages.";
+"NSLocationWhenInUseUsageDescription" = "Use your location on the offline map and, only if you enable Tag heatmap contributions, share an approximate area at least 1 km across.";

@@ -3,9 +3,14 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Show your phone position on the offline map when you request it. This does not enable radio location sharing.</string>
+	<string>Use your location on the offline map and, only if you enable Tag heatmap contributions, share an approximate area at least 1 km across.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>MioHere connects to your MeshCore companion radio over Bluetooth.</string>
+	<string>Connect to your MioHere radio to send and receive nearby radio messages.</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>fi</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>

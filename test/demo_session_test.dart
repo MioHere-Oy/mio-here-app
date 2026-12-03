@@ -6,6 +6,7 @@ import 'package:miohere_app/ui/theme.dart';
 import 'package:miohere_app/application/demo_session.dart';
 import 'package:miohere_app/application/miohere.dart';
 import 'package:miohere_app/domain/mesh.dart';
+import 'package:miohere_app/ui/message_bubble.dart';
 
 void main() {
   testWidgets(
@@ -84,6 +85,49 @@ void main() {
       expect(conversation.sourceTag, 'hiking');
     },
   );
+  testWidgets('demo channel send accepts rules and shows the simulated reply', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(440, 956);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    PackageInfo.setMockInitialValues(
+      appName: 'MioHere',
+      packageName: 'org.ihere.ihere_app',
+      version: '0.16.3',
+      buildNumber: '34',
+      buildSignature: '',
+    );
+    await tester.pumpWidget(
+      MaterialApp(theme: islandTheme(), home: const DemoPage()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('island-tab-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('hiking'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Review demo message');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Accept messaging rules').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('Accept messaging rules'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(MessageBubble, 'Review demo message'),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(MessageBubble, 'Demo reply: message received 🙂'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('No radio transmission'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
   test('new demo session does not retain previous edits', () async {
     final first = await DemoSession.create();
     await first.app.addTag('temporary');

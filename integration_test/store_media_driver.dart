@@ -22,7 +22,8 @@ Future<void> main() => integrationDriver(
     for (final entry in screenshots) {
       final item = Map<String, dynamic>.from(entry as Map);
       final name = item['screenshotName'] as String;
-      if (!RegExp(r'^0[1-4]-[a-z-]+-(en|fi)$').hasMatch(name)) {
+      if (name != '99-failure' &&
+          !RegExp(r'^0[1-4]-[a-z-]+-(en|fi)$').hasMatch(name)) {
         throw StateError('Unexpected screenshot name: $name');
       }
       final bytes = List<int>.from(item['bytes'] as List);
@@ -47,9 +48,12 @@ Future<void> main() => integrationDriver(
     await File(
       '${directory.path}/manifest.json',
     ).writeAsString(jsonEncode({'profile': profile, 'images': manifest}));
-    if (screenshots.length != 8) {
+    final regular = manifest
+        .where((item) => item['name'] != '99-failure')
+        .length;
+    if (regular != 8) {
       throw StateError(
-        'Expected eight real App screenshots; received ${screenshots.length}',
+        'Expected eight real App screenshots; received $regular',
       );
     }
   },

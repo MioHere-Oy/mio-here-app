@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "MioHere";
+"NSBluetoothAlwaysUsageDescription" = "Yhdistä MioHere-radioosi Bluetoothilla lähettääksesi ja vastaanottaaksesi lähialueen radioviestejä.";
+"NSLocationWhenInUseUsageDescription" = "Näytä sijaintisi offline-kartalla. Jos otat tagien lämpökarttaan osallistumisen käyttöön, jaa vähintään 1 km:n kokoinen likimääräinen alue.";
