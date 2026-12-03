@@ -1,0 +1,6 @@
+# Local service tests, recovery interop and optional map/branding tooling.
+cryptography>=44,<47
+numpy>=2,<3
+Pillow>=11,<13
+opencv-python>=4.10,<5
+PyMuPDF>=1.25,<2

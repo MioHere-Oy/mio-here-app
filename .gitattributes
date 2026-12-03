@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.ttf binary
+*.tmap binary
+*.jar binary
+assets/maps/*.tmap filter=lfs diff=lfs merge=lfs -text

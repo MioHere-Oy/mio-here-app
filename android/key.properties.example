@@ -1,0 +1,5 @@
+# Copy to a private file; never commit real values or the referenced keystore.
+storeFile=/absolute/path/outside/checkout/miohere-upload.jks
+storePassword=REPLACE_LOCALLY
+keyAlias=miohere-upload
+keyPassword=REPLACE_LOCALLY

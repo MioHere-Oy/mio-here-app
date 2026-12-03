@@ -1,0 +1,69 @@
+name: miohere_app
+description: MioHere companion for interest channels, signed institution updates and private Tag heatmaps.
+publish_to: none
+version: 0.14.5+27
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/branding/miohere-app-icon.png
+  remove_alpha_ios: true
+environment:
+  sdk: ^3.11.0
+dependencies:
+  flutter:
+    sdk: flutter
+  crypto: ^3.0.6
+  cryptography: ^2.7.0
+  flutter_blue_plus: 1.36.8
+  shared_preferences: ^2.5.4
+  nordic_dfu: 8.1.0
+  archive: ^4.7.1
+  file_picker: 10.3.10
+  path_provider: ^2.1.6
+  flutter_map: ^8.3.2
+  latlong2: ^0.10.1
+  sqlite3: ^3.5.2
+  geolocator: ^14.0.2
+  flutter_svg: ^2.3.4
+  package_info_plus: 9.0.1
+  url_launcher: ^6.3.3
+  flutter_localizations:
+    sdk: flutter
+dev_dependencies:
+  integration_test:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  analyzer: ^10.0.1
+flutter:
+  uses-material-design: true
+  assets:
+    - LICENSE
+    - NOTICE
+    - THIRD_PARTY_NOTICES.md
+    - assets/icons/
+    - assets/maps/kunming.tmap
+    - assets/maps/kunming.json
+    - assets/maps/NOTICE.txt
+    - assets/branding/miohere-app-icon.png
+    - assets/branding/miohere-logo.png
+    - assets/branding/miohere-logo.svg
+    - assets/branding/miohere-card-cartoon-v1.png
+    - assets/fonts/NotoSansSC-OFL.txt
+    - assets/fonts/OFL-Nunito.txt
+    - third_party/animal-island-ui-LICENSE
+    - third_party/naive-icons-LICENSE
+    - third_party/tmap/LICENSE
+    - third_party/tmap/THIRD_PARTY_NOTICES.md
+    - third_party/tmap/COPYRIGHT
+    - third_party/tmap/NOTICE.md
+    - assets/legal/
+  fonts:
+    - family: NotoSansSC
+      fonts:
+        - asset: assets/fonts/NotoSansSC-Variable.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Variable.ttf

@@ -1,0 +1,94 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+
+# VS Code launch/index files are local editor state and remain ignored above.
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Native and map producer intermediates
+/android/app/.cxx/
+/scripts/tmap_producer/bin/
+/scripts/tmap_producer/obj/
+
+# Private working material and generated verification artifacts
+/outputs/
+/logs/
+/hardware/
+/private/
+/.private/
+/.codex-build/
+/config/*.local.json
+*.miohere-recovery
+*.ihmf
+*.ihmr
+*.bin
+*.sqlite
+*.sqlite3
+*.db
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+.env
+.env.*
+!.env.example
+!test/fixtures/miohere-transport-TEST-ONLY-cert.pem
+!test/fixtures/miohere-transport-TEST-ONLY-key.pem
+
+# Local coding-agent instructions and configuration are not release source.
+[Aa][Gg][Ee][Nn][Tt]*.[Mm][Dd]
+[Cc][Ll][Aa][Uu][Dd][Ee]*.[Mm][Dd]
+[Gg][Ee][Mm][Ii][Nn][Ii]*.[Mm][Dd]
+[Ss][Kk][Ii][Ll][Ll].[Mm][Dd]
+copilot-instructions.md
+*.instructions.md
+.codex/
+.claude/
+.cursor/
+.continue/
+.agent/
+.agents/
+.gitnexus/
+.codegraph/
+.mcp.json
+mcp.json
+claude_desktop_config.json

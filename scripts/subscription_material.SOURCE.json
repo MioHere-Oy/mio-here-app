@@ -1,0 +1,7 @@
+{
+  "source_project": "MioHere companion firmware",
+  "source_path": "tools/subscription_material.py",
+  "sha256": "f5992903938c073b155ace8ba26fe1ed79b5838c5e407b1d86e4604be72db2cb",
+  "license": "MIT",
+  "scope": "Public material generation and synthetic interop; no operational keys or seed bytes included."
+}

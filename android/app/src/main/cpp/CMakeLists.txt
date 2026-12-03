@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.18)
+project(miohere_tmap LANGUAGES CXX)
+set(SDK ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../third_party/tmap)
+add_library(miohere_tmap SHARED tmap_bridge.cpp ${SDK}/src/reader.cpp ${SDK}/src/search.cpp ${SDK}/src/unified_reader.cpp)
+target_include_directories(miohere_tmap PRIVATE ${SDK}/include ${SDK}/src)
+target_compile_features(miohere_tmap PRIVATE cxx_std_17)
+target_compile_definitions(miohere_tmap PRIVATE _FILE_OFFSET_BITS=64)

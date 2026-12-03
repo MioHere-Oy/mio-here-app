@@ -1,0 +1,8 @@
+{
+  "MIOHERE_TEST_ENVIRONMENT": "true",
+  "MIOHERE_DIRECTORY_URL": "https://localhost:8443/directory.json",
+  "MIOHERE_FIRMWARE_URL": "https://localhost:8443/firmware/catalog.json",
+  "MIOHERE_RECOVERY_URL": "https://localhost:8443",
+  "MIOHERE_ISSUER_KEYS": "{}",
+  "MIOHERE_DEV_CA_PEM": ""
+}

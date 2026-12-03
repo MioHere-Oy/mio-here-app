@@ -1,0 +1,50 @@
+import 'dart:typed_data';
+
+String? normalizeTag(String value) {
+  final result = value.trim().toLowerCase();
+  return isTag(result) ? result : null;
+}
+
+bool isTag(String value) =>
+    value.length <= 16 && RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$').hasMatch(value);
+
+const discoveryChannel = '#miohere-discovery';
+const announcementsChannel = '#miohere-announcements';
+String tagChannel(String slug) => '#miohere-tag-$slug';
+
+String nodeLabel(String id) => id == 'self' ? 'Local radio' : 'Node $id';
+
+typedef Peer = ({String id, String name});
+
+class GroupData {
+  const GroupData({
+    required this.slot,
+    required this.payload,
+    this.packetId,
+    this.sentAt,
+  });
+  final int slot;
+  final Uint8List payload;
+  final String? packetId;
+  final int? sentAt;
+}
+
+typedef DirectData = ({String prefix, int timestamp, String text});
+
+abstract interface class MeshRadio {
+  Uint8List? get publicKey;
+  Stream<GroupData> get groups;
+  Stream<DirectData> get direct;
+  Stream<bool> get connected;
+  Future<void> disconnect();
+  Future<int> channel(String name, Uint8List key);
+  Future<void> releaseChannel(String name, Uint8List key);
+  Future<void> sendGroup(int slot, Uint8List payload);
+  Future<List<Peer>> contacts();
+  Future<void> sendDirect(String key, String message);
+  Future<void> setAdvertLocation(bool enabled);
+}
+
+abstract interface class HeatmapRadio {
+  bool get supportsHeatmap;
+}

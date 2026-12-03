@@ -1,0 +1,26 @@
+{
+  "generated_for": "MioHere 0.5.2 Android",
+  "native_runtime_coordinates": 119,
+  "bundled_notice_groups": 21,
+  "company_fields": "Owner-provided company name and Business ID only; no source PDFs included.",
+  "sources": {
+    "Apache-2.0.txt": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+    "ODbL-1.0.txt": "https://opendatacommons.org/licenses/odbl/odbl-10.txt",
+    "Android-SDK.txt": "https://dl.google.com/android/repository/repository2-1.xml#android-sdk-license",
+    "Nordic-DFU-BSD.txt": "https://repo.maven.apache.org/maven2/no/nordicsemi/android/dfu/2.11.0/dfu-2.11.0-sources.jar : DfuBaseService.java copyright header",
+    "Protobuf-BSD.txt": "https://raw.githubusercontent.com/protocolbuffers/protobuf/v3.25.5/LICENSE",
+    "KXML.txt": "https://repo.maven.apache.org/maven2/net/sf/kxml/kxml2/2.3.0/kxml2-2.3.0-sources.jar : KXmlParser.java copyright header",
+    "SQLite.txt": "https://www.sqlite.org/copyright.html",
+    "android-notices.json": "Gradle resolved runtime coordinates; Maven POMs, JAR/AAR notices and embedded Google Play services third_party_licenses files"
+  },
+  "sha256": {
+    "android-notices.json": "6367e985584e3b392ddc4cfb05fee68fe69cf4b53dbe66a8b6021ee66dd2fa34",
+    "Android-SDK.txt": "00eceefbf21af958ba76722fdf3330143d7176e4626f341c3d8925a6e40726ea",
+    "Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "KXML.txt": "88f9251a3e49263017aa0246bb87b80d261845cfda2ce966a66608643edb52e7",
+    "Nordic-DFU-BSD.txt": "7e67e5007df3012db4f6394c06b86c1765717ba4f5ce68eb0edec3c9f0290804",
+    "ODbL-1.0.txt": "607680718977f6f6c9607972afd98f208573f19251315ed1362a8589b51beaf5",
+    "Protobuf-BSD.txt": "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d",
+    "SQLite.txt": "1f8c82a5188bdda2cd3133897f9b735679f2d0e668fe5b8b1dc2d1dc16f2d450"
+  }
+}
