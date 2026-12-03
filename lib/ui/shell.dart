@@ -13,6 +13,7 @@ import 'institution_details.dart';
 import 'bulletin_details.dart';
 import '../platform/firmware_server.dart';
 import '../application/user_error.dart';
+import '../application/online_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -55,6 +56,7 @@ class _ShellState extends State<Shell> {
   Companion get radio => widget.radio;
   int section = 0;
   bool busy = false;
+  Future<void> Function()? retryOnline;
   bool scanStarted = false;
   List<Institution> candidates = [];
   String directorySource = '';
@@ -352,10 +354,12 @@ class _ShellState extends State<Shell> {
   Future<void> run(Future<void> Function() operation) async {
     if (busy) return;
     app.notice = null;
+    retryOnline = null;
     setState(() => busy = true);
     try {
       await operation();
     } catch (error) {
+      if (error is OnlineServiceException) retryOnline = operation;
       app.report(error);
     } finally {
       if (mounted) setState(() => busy = false);
@@ -566,8 +570,8 @@ class _ShellState extends State<Shell> {
                     )
                   : IslandTag(
                       app.online
-                          ? tr(context, "Online")
-                          : tr(context, "Offline"),
+                          ? tr(context, "Radio connected")
+                          : tr(context, "Radio offline"),
                       active: app.online,
                       icon: app.online
                           ? Icons.bluetooth_connected
@@ -594,8 +598,16 @@ class _ShellState extends State<Shell> {
                   MaterialBanner(
                     content: Text(tr(context, app.notice!)),
                     actions: [
+                      if (retryOnline != null)
+                        TextButton(
+                          onPressed: busy ? null : () => run(retryOnline!),
+                          child: const LText('Retry'),
+                        ),
                       TextButton(
-                        onPressed: () => setState(() => app.notice = null),
+                        onPressed: () => setState(() {
+                          app.notice = null;
+                          retryOnline = null;
+                        }),
                         child: const LText("Dismiss"),
                       ),
                     ],
@@ -859,6 +871,9 @@ class _ShellState extends State<Shell> {
           onPressed: busy ? null : () => run(updateFirmware),
           icon: const Icon(Icons.system_update_alt),
           label: const LText("Check firmware update"),
+        ),
+        const LText(
+          'Checking and downloading updates needs internet. An already downloaded update can be installed offline.',
         ),
       ],
     ] else ...[
@@ -1582,6 +1597,9 @@ class _ShellState extends State<Shell> {
       title: tr(context, "Add subscriptions"),
       initiallyExpanded: app.trusted.isEmpty,
       children: [
+        const LText(
+          'The online directory needs internet. Saved subscriptions, received announcements and importing a local file work offline.',
+        ),
         FilledButton.icon(
           icon: const Icon(Icons.travel_explore),
           label: const LText("Open online directory"),

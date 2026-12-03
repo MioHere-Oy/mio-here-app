@@ -615,5 +615,12 @@
   "Use 1–160 UTF-8 bytes without null characters": "Käytä 1–160 UTF-8-tavua ilman nollamerkkejä",
   "This message is too long to retry again. Send a shorter message.": "Viesti on liian pitkä uudelleenlähetettäväksi. Lähetä lyhyempi viesti.",
   "Send this text as a new message": "Lähetä tämä teksti uutena viestinä",
-  "Private message · {0}": "Yksityisviesti · {0}"
+  "Private message · {0}": "Yksityisviesti · {0}",
+  "This action needs internet. Reconnect to Wi-Fi or mobile data and try again. Radio messages and offline maps remain available.": "Tämä toiminto tarvitsee internetyhteyden. Yhdistä Wi-Fiin tai mobiilidataan ja yritä uudelleen. Radioviestit ja offline-kartat ovat edelleen käytettävissä.",
+  "The online service did not respond in time. Try again when you have internet. Your saved data is kept.": "Verkkopalvelu ei vastannut ajoissa. Yritä uudelleen, kun internetyhteys on käytettävissä. Tallennetut tiedot säilyvät.",
+  "The online service is temporarily unavailable. Try again later. Your saved data is kept.": "Verkkopalvelu on tilapäisesti poissa käytöstä. Yritä myöhemmin uudelleen. Tallennetut tiedot säilyvät.",
+  "A secure connection to the service could not be verified. Try again later. Your saved data is kept.": "Suojattua yhteyttä palveluun ei voitu varmistaa. Yritä myöhemmin uudelleen. Tallennetut tiedot säilyvät.",
+  "Checking and downloading updates needs internet. An already downloaded update can be installed offline.": "Päivitysten tarkistaminen ja lataaminen tarvitsee internetyhteyden. Jo ladatun päivityksen voi asentaa ilman internetiä.",
+  "The online directory needs internet. Saved subscriptions, received announcements and importing a local file work offline.": "Verkkohakemisto tarvitsee internetyhteyden. Tallennetut tilaukset, vastaanotetut tiedotteet ja paikallisen tiedoston tuonti toimivat ilman internetiä.",
+  "Recovery and revocation need internet. Importing or exporting your recovery file works offline.": "Palautus ja tunnisteen mitätöinti tarvitsevat internetyhteyden. Palautustiedoston tuonti ja vienti toimivat ilman internetiä."
 }

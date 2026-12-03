@@ -2,10 +2,23 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'online_service.dart';
 
 /// User-facing recovery text. Raw exceptions stay in diagnostic output.
 String userError(Object error) {
   debugPrint('MioHere operation failed: $error');
+  if (error is OnlineServiceException) {
+    return switch (error.failure) {
+      OnlineFailure.connection =>
+        'This action needs internet. Reconnect to Wi-Fi or mobile data and try again. Radio messages and offline maps remain available.',
+      OnlineFailure.timeout =>
+        'The online service did not respond in time. Try again when you have internet. Your saved data is kept.',
+      OnlineFailure.unavailable =>
+        'The online service is temporarily unavailable. Try again later. Your saved data is kept.',
+      OnlineFailure.certificate =>
+        'A secure connection to the service could not be verified. Try again later. Your saved data is kept.',
+    };
+  }
   final text = error.toString().toLowerCase();
   const validationMessages = {
     'Update the radio firmware to configure mesh forwarding',

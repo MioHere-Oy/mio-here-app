@@ -2,10 +2,36 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miohere_app/application/recovery_credentials.dart';
+import 'package:miohere_app/application/online_service.dart';
 import 'package:miohere_app/platform/device_recovery_server.dart';
 import 'recovery_credentials_test.dart' as fixture;
 
 void main() {
+  test(
+    'unreachable recovery service preserves the locally saved credential',
+    () async {
+      final port = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final origin = 'https://127.0.0.1:${port.port}';
+      await port.close();
+      final credentials = RecoveryCredentials(fixture.MemoryVault());
+      final credential = await credentials.ensure(fixture.info, fixture.proof);
+      await expectLater(
+        recoveryServiceFor(origin).revoke(credential),
+        throwsA(
+          isA<OnlineServiceException>().having(
+            (e) => e.failure,
+            'failure',
+            OnlineFailure.connection,
+          ),
+        ),
+      );
+      expect(
+        (await credentials.list()).single.proof.credentialId,
+        credential.proof.credentialId,
+      );
+    },
+  );
+
   test(
     'real HTTPS recovery requests meet the bounded non-chunked server contract',
     () async {

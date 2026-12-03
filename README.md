@@ -32,6 +32,8 @@ The Card illustration is a product illustration. OTA still validates the radio's
 
 ## Reception and privacy
 
+Radio messages, saved conversations, subscriptions and offline TMAP browsing do not require internet. Downloading the institution directory or firmware, restoring device authorization and revoking a recovery credential require HTTPS access. Failed online requests keep saved data and provide retry guidance; already downloaded pending firmware updates can be installed offline. Recovery-file import/export remains local.
+
 Android uses a connected-device foreground service while the App remains resident. Removing/force-stopping the task, a terminated or frozen process, or Bluetooth loss stops reception. The radio has no business-message inbox: reconnecting does not retrieve missed messages. Already-saved phone history remains.
 
 Tag channels are public interest channels. Compatible, validly issued same-Tag listeners can receive without first advertising. Issuance-backed firmware transport protects Tag text on the air; this is not an invitation-only confidential group. See [security boundaries](docs/security-model.md).

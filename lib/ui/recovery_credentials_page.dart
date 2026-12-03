@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../application/recovery_credentials.dart';
 import '../application/user_error.dart';
+import '../application/online_service.dart';
 import '../l10n/ui_strings.dart';
 import 'island_components.dart';
 import '../platform/device_recovery_server.dart';
@@ -20,6 +21,7 @@ class _RecoveryCredentialsPageState extends State<RecoveryCredentialsPage> {
   List<RecoveryCredential> entries = [];
   bool busy = true;
   String? error, notice;
+  Future<void> Function()? retryOnline;
   @override
   void initState() {
     super.initState();
@@ -53,11 +55,17 @@ class _RecoveryCredentialsPageState extends State<RecoveryCredentialsPage> {
       busy = true;
       error = null;
       notice = null;
+      retryOnline = null;
     });
     try {
       await action();
     } catch (e) {
-      if (mounted) setState(() => error = userError(e));
+      if (mounted) {
+        setState(() {
+          error = userError(e);
+          if (e is OnlineServiceException) retryOnline = action;
+        });
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -259,6 +267,10 @@ class _RecoveryCredentialsPageState extends State<RecoveryCredentialsPage> {
             const LText(
               'Your radio prepares a recovery credential automatically. Export a password-protected copy to keep it when changing phones.',
             ),
+            const SizedBox(height: 12),
+            const LText(
+              'Recovery and revocation need internet. Importing or exporting your recovery file works offline.',
+            ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: busy ? null : import,
@@ -275,6 +287,12 @@ class _RecoveryCredentialsPageState extends State<RecoveryCredentialsPage> {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(tr(context, error!)),
+              ),
+            if (retryOnline != null)
+              TextButton.icon(
+                onPressed: busy ? null : () => run(retryOnline!),
+                icon: const Icon(Icons.refresh),
+                label: const LText('Retry'),
               ),
             if (notice != null)
               Padding(
