@@ -23,6 +23,21 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> revealSetting(Finder target, {double delta = 300}) async {
+      await tester.scrollUntilVisible(
+        target,
+        delta,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey(4)),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        maxScrolls: 30,
+      );
+      await tester.pumpAndSettle();
+    }
+
     final root = await getApplicationDocumentsDirectory();
     final output = Directory('${root.path}/store-screenshots');
     await output.create(recursive: true);
@@ -40,7 +55,7 @@ void main() {
       if (finnish) {
         await tester.tap(find.byKey(const ValueKey('island-tab-4')));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('English'));
+        await revealSetting(find.text('English'), delta: -300);
         await tester.tap(find.text('English'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Suomi').last);
@@ -61,9 +76,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('island-tab-4')));
       await tester.pumpAndSettle();
       await capture('03-settings-$language');
-      await tester.ensureVisible(
-        find.text(finnish ? 'Esittelytila' : 'Demo mode'),
-      );
+      await revealSetting(find.text(finnish ? 'Esittelytila' : 'Demo mode'));
       await tester.tap(find.text(finnish ? 'Esittelytila' : 'Demo mode'));
       await waitFor(find.text(finnish ? 'Poistu esittelystä' : 'Exit demo'));
       await tester.tap(find.byKey(const ValueKey('island-tab-1')));
