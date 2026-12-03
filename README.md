@@ -13,7 +13,7 @@ Maintained by **MioHere Oy**. Original software is released under the [MIT Licen
 - **Private chats:** open heard nodes from a channel Messages page or tap a message avatar. Conversations retain their first source Tag and locally editable memo labels. Native MeshCore ACKs distinguish radio receipt from sending, timeout or rejection; device receipt is not a read receipt.
 - **Local ignores:** a visible Ignore sender action, preset reasons and custom notes; Settings provides reason editing and removal across all local Tag channels.
 - **Institution feeds:** review signed identities and descriptions, follow institutions, search/collapse categories and display only followed, verified announcements. Imported bare public keys receive explicitly unverified local labels.
-- **Offline maps:** a native TMAP reader renders a single-file map, POIs and offline search. The bundled sample covers part of Kunming, not the whole world.
+- **Offline maps:** a native TMAP reader renders a single-file map, POIs and offline search. The bundled sample covers Helsinki, with 2,925 named places and Finnish/Swedish name aliases; other regions can be imported.
 - **Tag heatmap:** optional approximate-area contributions, 1 km or coarser, off by default. No individual position markers, tracks or location-sharing channel.
 - **Device management:** battery percentage/voltage, no-PIN pairing, unpairing, server-delivered BLE OTA and device authorization recovery.
 - **Business settings:** forwarding hops, path-hash length, receive/retransmit timing, diagnostics, phone-time sync and restart. Air frequency, modulation and transmit power remain read-only.

@@ -12,7 +12,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
-    'iOS bundled TMAP supplies real tiles, POIs and UTF-8 search',
+    'bundled Helsinki TMAP supplies real tiles, POIs and UTF-8 search',
     (tester) async {
       final map = await TmapFile.open('@bundled');
       try {
@@ -21,10 +21,14 @@ void main() {
         expect(m[0], lessThan(m[2]));
         expect(m[1], lessThan(m[3]));
         expect(m[6], greaterThan(0));
+        expect(m[0], lessThan(24.94));
+        expect(m[2], greaterThan(24.94));
+        expect(m[1], lessThan(60.17));
+        expect(m[3], greaterThan(60.17));
         final bounds = m.take(4).toList();
         final rows = await map.pois(bounds);
         expect(rows, isNotEmpty);
-        final named = rows.firstWhere((p) => p.name.isNotEmpty);
+        final named = rows.firstWhere((p) => p.name.runes.any((r) => r > 127));
         final results = await map.pois(bounds, query: named.name);
         expect(results.any((p) => p.name == named.name), isTrue);
         expect(named.name, isNot(contains('\uFFFD')));
@@ -67,22 +71,24 @@ void main() {
         throwsA(isA<PlatformException>()),
       );
     },
-    skip: !Platform.isIOS,
+    skip: !Platform.isIOS && !Platform.isAndroid,
   );
 
-  testWidgets('iOS TMAP rejects a malformed imported container', (
-    tester,
-  ) async {
-    final root = await getTemporaryDirectory();
-    final file = File('${root.path}/miohere-invalid-map.tmap');
-    await file.writeAsBytes(List<int>.filled(1024, 0));
-    try {
-      await expectLater(
-        TmapFile.open(file.path),
-        throwsA(isA<PlatformException>()),
-      );
-    } finally {
-      await file.delete();
-    }
-  }, skip: !Platform.isIOS);
+  testWidgets(
+    'native TMAP rejects a malformed imported container',
+    (tester) async {
+      final root = await getTemporaryDirectory();
+      final file = File('${root.path}/miohere-invalid-map.tmap');
+      await file.writeAsBytes(List<int>.filled(1024, 0));
+      try {
+        await expectLater(
+          TmapFile.open(file.path),
+          throwsA(isA<PlatformException>()),
+        );
+      } finally {
+        await file.delete();
+      }
+    },
+    skip: !Platform.isIOS && !Platform.isAndroid,
+  );
 }

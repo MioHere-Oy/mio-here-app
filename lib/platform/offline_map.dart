@@ -44,7 +44,7 @@ class LocalMap {
       name:
           displayName ??
           (path == '@bundled'
-              ? 'Kunming · TMAP offline'
+              ? 'Helsinki · TMAP offline'
               : File(path).uri.pathSegments.last),
       attribution: "© OpenStreetMap contributors · ODbL 1.0",
       bounds: file.metadata.take(4).toList(),
@@ -196,7 +196,7 @@ class LocalMap {
 }
 
 class OfflineMaps {
-  static const bundledAsset = 'assets/maps/kunming.json';
+  static const bundledAsset = 'assets/maps/helsinki.json';
   Future<LocalMap> bundled() async => (Platform.isAndroid || Platform.isIOS)
       ? LocalMap.nativeTmap('@bundled')
       : compute(LocalMap.vector, await rootBundle.loadString(bundledAsset));

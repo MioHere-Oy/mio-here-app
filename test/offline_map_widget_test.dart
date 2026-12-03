@@ -86,7 +86,7 @@ void main() {
       );
       await tester.tap(find.byTooltip('Zoom in'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Use bundled Kunming map'));
+      await tester.tap(find.byTooltip('Use bundled Helsinki map'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Replacement local map'), findsOneWidget);
       expect(

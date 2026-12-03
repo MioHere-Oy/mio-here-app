@@ -69,9 +69,14 @@ an operational issuer vault. The default unit suite uses a fake backend instead.
 
 ## Optional map regeneration
 
-Normal App builds consume `assets/maps/kunming.tmap`. Regeneration is optional:
-`prepare_kunming_map.py` obtains bounded public OSM input and
-`prepare_kunming_tmap.py` creates a producer manifest. The adapter in
+Normal App builds consume `assets/maps/helsinki.tmap`. Regeneration is optional:
+`prepare_helsinki_map.py --pbf PATH_TO_HELSINKI_OSM_PBF` reads a verified public
+OSM extract and creates a raster/POI producer manifest under ignored
+`.dart_tool/helsinki-tmap`. It reconstructs coastal land from directed OSM
+coastlines; all source roads/paths are included in native tiles. The bounded
+JSON overview omits unnamed footpaths to fit its separate feature limit. Requires
+Python osmium, shapely, Pillow and numpy. Input checksums and coverage are recorded
+in `assets/maps/helsinki.SOURCE.json`. The adapter in
 `scripts/tmap_producer` requires an explicit external Trail Mate Center checkout
 via `-p:CenterRoot=...`; it is not an implicit normal-build dependency.
 

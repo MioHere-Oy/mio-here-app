@@ -320,7 +320,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                         ),
                       const SizedBox(height: 8),
                       const LText(
-                        "Kunming city z10–14. Downtown z15–16; other areas use the saved overview at higher zoom.",
+                        "Helsinki region z10–14. Central Helsinki z15–16; other areas use the saved overview at higher zoom.",
                       ),
                     ],
                   ),
@@ -343,7 +343,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                   Navigator.pop(sheetContext);
                   load(repository.useBundled);
                 },
-                child: const LText("Use bundled Kunming map"),
+                child: const LText("Use bundled Helsinki map"),
               ),
             ],
           ),
@@ -630,7 +630,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                 ),
                 const PopupMenuItem(
                   value: 'bundled',
-                  child: LText("Use bundled Kunming map"),
+                  child: LText("Use bundled Helsinki map"),
                 ),
                 if (heatAreas.isNotEmpty)
                   const PopupMenuItem(
@@ -648,7 +648,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             IconButton(
               onPressed: busy ? null : () => load(repository.useBundled),
               icon: const Icon(Icons.map_outlined),
-              tooltip: tr(context, "Use bundled Kunming map"),
+              tooltip: tr(context, "Use bundled Helsinki map"),
             ),
           ],
         ],

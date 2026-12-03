@@ -83,7 +83,6 @@ const finnish = <String, String>{
   "Introduction": "Esittely",
   "Keep the radio powered and nearby, then tap Retry update. If it still cannot connect, contact MioHere support.": "Pidä radio päällä ja lähellä ja yritä päivitystä uudelleen. Jos yhteys ei onnistu, ota yhteys MioHeren tukeen.",
   "Key fingerprint": "Avaimen sormenjälki",
-  "Kunming city z10–14. Downtown z15–16; other areas use the saved overview at higher zoom.": "Kunming: zoomaustasot 10–14. Keskusta: tasot 15–16. Muualla käytetään tallennettua yleiskarttaa tarkemmalla zoomauksella.",
   "Label imported public key": "Nimeä tuotu julkinen avain",
   "Leave #{0}": "Poistu kanavalta #{0}",
   "Left channel · Open history": "Poistuttu kanavalta · Avaa historia",
@@ -243,7 +242,6 @@ const finnish = <String, String>{
   "Unsubscribe": "Peru tilaus",
   "Update your radio firmware to receive and contribute Tag heatmap areas.": "Päivitä radion laiteohjelmisto vastaanottaaksesi ja jakaaksesi lämpökartan alueita.",
   "Use a package from a source you trust. Keep the radio powered and nearby, and keep this screen open until the update finishes. Discovery will stop during the update.": "Käytä luotettavasta lähteestä saatua pakettia. Pidä radio päällä ja lähellä ja tämä näkymä avoinna päivityksen loppuun asti. Haku keskeytetään päivityksen ajaksi.",
-  "Use bundled Kunming map": "Käytä mukana tulevaa Kunmingin karttaa",
   "Use the mute button beside a message to hide its sender.": "Piilota lähettäjän viestit viestin vieressä olevalla mykistyspainikkeella.",
   "Validate and send": "Varmenna ja lähetä",
   "Verification and key details": "Varmennus ja avaintiedot",
@@ -625,4 +623,6 @@ const finnish = <String, String>{
   "The online directory needs internet. Saved subscriptions, received announcements and importing a local file work offline.": "Verkkohakemisto tarvitsee internetyhteyden. Tallennetut tilaukset, vastaanotetut tiedotteet ja paikallisen tiedoston tuonti toimivat ilman internetiä.",
   "Recovery and revocation need internet. Importing or exporting your recovery file works offline.": "Palautus ja tunnisteen mitätöinti tarvitsevat internetyhteyden. Palautustiedoston tuonti ja vienti toimivat ilman internetiä.",
   "You can still import an institution identity package or your own public key.": "Voit silti tuoda organisaation tunnistepaketin tai oman julkisen avaimen.",
+  "Use bundled Helsinki map": "Käytä mukana tulevaa Helsingin karttaa",
+  "Helsinki region z10–14. Central Helsinki z15–16; other areas use the saved overview at higher zoom.": "Helsingin seutu: zoomaustasot 10–14. Keskusta: tasot 15–16. Muualla käytetään tallennettua yleiskarttaa tarkemmalla zoomauksella.",
 };

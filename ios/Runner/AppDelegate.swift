@@ -14,7 +14,7 @@ import Security
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     RecoveryVaultBridge.install(engineBridge.applicationRegistrar.messenger())
-    let key = FlutterDartProject.lookupKey(forAsset: "assets/maps/kunming.tmap")
+    let key = FlutterDartProject.lookupKey(forAsset: "assets/maps/helsinki.tmap")
     MioHereTmapBridge.install(
       messenger: engineBridge.applicationRegistrar.messenger(),
       bundledMapPath: Bundle.main.path(forResource: key, ofType: nil)

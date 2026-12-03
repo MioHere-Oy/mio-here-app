@@ -1,0 +1,26 @@
+{
+  "source": "https://download.bbbike.org/osm/bbbike/Helsinki/Helsinki.osm.pbf",
+  "md5": "f8c0f3e928fd7cc1b816e5096aed1cbb",
+  "sha256": "253cf2b1227314282390c037b9a11881bc449c42da217cd29d6f210f8bb8c26b",
+  "bytes": 65514564,
+  "map_name": "Helsinki / Helsingfors",
+  "license": "ODbL-1.0",
+  "attribution": "OpenStreetMap contributors",
+  "coverage_bounds": [
+    24.82,
+    60.1,
+    25.1,
+    60.27
+  ],
+  "detail_bounds": [
+    24.91,
+    60.145,
+    25.015,
+    60.205
+  ],
+  "tiles": 906,
+  "pois": 2925,
+  "indexed_names": 3513,
+  "tmap_sha256": "47e24794d44647905b74a15aa5db8e410b318da27a741196c7a93ebf23984fd6",
+  "editable_source_in_repository": "assets/map-sources/helsinki.osm.pbf"
+}

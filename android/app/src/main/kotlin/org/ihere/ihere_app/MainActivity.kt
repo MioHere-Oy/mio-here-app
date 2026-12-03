@@ -63,10 +63,10 @@ class MainActivity : FlutterActivity() {
                     val value: Any? = if (call.method == "open") {
                         var path = call.argument<String>("path")!!
                         if (path == "@bundled") {
-                            val target = java.io.File(filesDir, "kunming-tmap-v1.tmap")
+                            val target = java.io.File(filesDir, "helsinki-tmap-v1.tmap")
                             if (!target.exists()) {
-                                val stage = java.io.File(filesDir, "kunming-tmap-v1.part")
-                                assets.open("flutter_assets/assets/maps/kunming.tmap").use { input -> stage.outputStream().use { output -> input.copyTo(output) } }
+                                val stage = java.io.File(filesDir, "helsinki-tmap-v1.part")
+                                assets.open("flutter_assets/assets/maps/helsinki.tmap").use { input -> stage.outputStream().use { output -> input.copyTo(output) } }
                                 if (!stage.renameTo(target)) throw java.io.IOException("Cannot install bundled map")
                             }
                             path = target.absolutePath
@@ -95,6 +95,9 @@ class MainActivity : FlutterActivity() {
                             }
                             "pois" -> {
                                 val b = call.argument<List<Double>>("bounds")!!
+                                require(b.size == 4 && b.all { it.isFinite() } &&
+                                    b[0] >= -180 && b[2] <= 180 && b[1] >= -90 && b[3] <= 90 &&
+                                    b[0] <= b[2] && b[1] <= b[3]) { "Invalid POI bounds" }
                                 TmapNative.pois(handle, b[0], b[1], b[2], b[3], call.argument<String>("query")?.toByteArray(Charsets.UTF_8)).map { it.toString(Charsets.UTF_8) }
                             }
                             else -> throw IllegalArgumentException("Unknown TMAP operation")

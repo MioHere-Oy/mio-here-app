@@ -7,24 +7,24 @@ import 'package:miohere_app/platform/offline_map.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void main() {
-  test('bundled Kunming map has real streets, water and places in WGS84', () {
+  test('bundled Helsinki map has real streets, water and places in WGS84', () {
     final map = LocalMap.vector(
-      File('assets/maps/kunming.json').readAsStringSync(),
+      File('assets/maps/helsinki.json').readAsStringSync(),
     );
-    expect(map.name, contains('Kunming'));
+    expect(map.name, contains('Helsinki'));
     expect(map.features.length, greaterThan(30000));
     expect(
       map.features.where((f) => f.kind == 'water').length,
       greaterThan(100),
     );
     expect(
-      map.features.any((f) => f.kind == 'place' && f.name.contains('昆明')),
+      map.features.any((f) => f.kind == 'place' && f.name == 'Helsinki'),
       isTrue,
     );
-    expect(map.bounds[0], lessThan(102.71));
-    expect(map.bounds[2], greaterThan(102.71));
-    expect(map.bounds[1], lessThan(24.99));
-    expect(map.bounds[3], greaterThan(24.99));
+    expect(map.bounds[0], lessThan(24.94));
+    expect(map.bounds[2], greaterThan(24.94));
+    expect(map.bounds[1], lessThan(60.17));
+    expect(map.bounds[3], greaterThan(60.17));
     for (final f in map.features) {
       for (final point in f.points) {
         expect(point.latitude.abs(), lessThanOrEqualTo(85));

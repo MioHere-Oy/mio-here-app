@@ -7,3 +7,4 @@
 *.tmap binary
 *.jar binary
 assets/maps/*.tmap filter=lfs diff=lfs merge=lfs -text
+assets/map-sources/*.pbf filter=lfs diff=lfs merge=lfs -text

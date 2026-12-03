@@ -1,7 +1,7 @@
 name: miohere_app
 description: MioHere companion for interest channels, signed institution updates and private Tag heatmaps.
 publish_to: none
-version: 0.15.1+29
+version: 0.15.2+30
 flutter_launcher_icons:
   android: true
   ios: true
@@ -44,8 +44,8 @@ flutter:
     - NOTICE
     - THIRD_PARTY_NOTICES.md
     - assets/icons/
-    - assets/maps/kunming.tmap
-    - assets/maps/kunming.json
+    - assets/maps/helsinki.tmap
+    - assets/maps/helsinki.json
     - assets/maps/NOTICE.txt
     - assets/branding/miohere-app-icon.png
     - assets/branding/miohere-logo.png
