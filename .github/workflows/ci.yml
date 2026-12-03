@@ -30,3 +30,17 @@ jobs:
       - run: python scripts/test_public_tree.py
       - run: python scripts/check_public_tree.py
       - run: flutter build apk --debug
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.2'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
