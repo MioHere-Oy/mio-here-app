@@ -44,3 +44,19 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
+      - name: Select iPhone simulator
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))['devices']
+          candidates = [d for runtime, rows in devices.items() if '.iOS-' in runtime for d in rows if d['name'].startswith('iPhone') and d.get('isAvailable')]
+          if not candidates:
+              raise SystemExit('No iPhone simulator is available')
+          device = candidates[0]
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write('MIOHERE_IOS_SIMULATOR=' + device['udid'] + '\n')
+          if device['state'] != 'Booted':
+              subprocess.run(['xcrun', 'simctl', 'boot', device['udid']], check=True)
+          subprocess.run(['xcrun', 'simctl', 'bootstatus', device['udid'], '-b'], check=True)
+          PY
+      - run: flutter test integration_test/tmap_native_test.dart -d "$MIOHERE_IOS_SIMULATOR" --timeout 10m

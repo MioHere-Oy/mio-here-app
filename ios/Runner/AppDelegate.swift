@@ -14,6 +14,11 @@ import Security
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     RecoveryVaultBridge.install(engineBridge.applicationRegistrar.messenger())
+    let key = engineBridge.applicationRegistrar.lookupKey(forAsset: "assets/maps/kunming.tmap")
+    MioHereTmapBridge.install(
+      messenger: engineBridge.applicationRegistrar.messenger(),
+      bundledMapPath: Bundle.main.path(forResource: key, ofType: nil)
+    )
   }
 }
 

@@ -197,7 +197,7 @@ class LocalMap {
 
 class OfflineMaps {
   static const bundledAsset = 'assets/maps/kunming.json';
-  Future<LocalMap> bundled() async => Platform.isAndroid
+  Future<LocalMap> bundled() async => (Platform.isAndroid || Platform.isIOS)
       ? LocalMap.nativeTmap('@bundled')
       : compute(LocalMap.vector, await rootBundle.loadString(bundledAsset));
 

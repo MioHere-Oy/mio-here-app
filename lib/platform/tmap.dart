@@ -15,7 +15,7 @@ class MapPoi {
   final String categoryName;
 }
 
-/// One native owner, serialized on Android's storage worker. No network calls.
+/// One native owner, serialized on the platform's storage worker. No network calls.
 class TmapFile {
   TmapFile._(this.id, this.metadata);
   static const channel = MethodChannel('miohere/tmap');
