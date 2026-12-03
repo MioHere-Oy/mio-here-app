@@ -33,6 +33,8 @@ jobs:
   ios:
     runs-on: macos-15-intel
     timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,19 +47,23 @@ jobs:
       - run: flutter pub get
       - name: Record Apple toolchain
         run: |
+          test -d "$DEVELOPER_DIR"
           sw_vers
           uname -m
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version | python3 -c 'import sys; version=sys.stdin.read().strip(); print("iOS SDK:", version); assert int(version.split(".")[0]) >= 26, "App Store requires iOS 26 SDK or newer"'
       - run: flutter build ios --release --no-codesign
       - name: Select iPhone simulator
         run: |
           python3 - <<'PY'
           import json, os, subprocess
           devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))['devices']
-          candidates = [d for runtime, rows in devices.items() if '.iOS-' in runtime for d in rows if d['name'].startswith('iPhone') and d.get('isAvailable')]
+          candidates = [(runtime, d) for runtime, rows in devices.items() if '.iOS-26-' in runtime for d in rows if d['name'].startswith('iPhone') and d.get('isAvailable')]
           if not candidates:
-              raise SystemExit('No iPhone simulator is available')
-          device = candidates[0]
+              raise SystemExit('No iOS 26 iPhone simulator is available')
+          candidates.sort(key=lambda item: (tuple(map(int, item[0].split('.iOS-')[-1].split('-'))), item[1]['name'] == 'iPhone 17 Pro Max', item[1]['name']), reverse=True)
+          runtime, device = candidates[0]
+          print('Simulator:', runtime, device['name'], device['udid'])
           with open(os.environ['GITHUB_ENV'], 'a') as output:
               output.write('MIOHERE_IOS_SIMULATOR=' + device['udid'] + '\n')
           if device['state'] != 'Booted':

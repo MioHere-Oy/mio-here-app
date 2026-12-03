@@ -1,0 +1,96 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:miohere_app/main.dart' as application;
+import 'package:miohere_app/l10n/ui_strings.dart';
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('capture actual iOS App pages in English and Finnish', (
+    tester,
+  ) async {
+    Future<void> waitFor(Finder target) async {
+      final deadline = DateTime.now().add(const Duration(seconds: 45));
+      while (target.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(target, findsWidgets);
+      await tester.pumpAndSettle();
+    }
+
+    final root = await getApplicationDocumentsDirectory();
+    final output = Directory('${root.path}/store-screenshots');
+    await output.create(recursive: true);
+    Future<void> capture(String name) async {
+      await tester.pumpAndSettle();
+      final bytes = await binding.takeScreenshot(name);
+      expect(bytes, isNotEmpty);
+      await File('${output.path}/$name.png').writeAsBytes(bytes);
+    }
+
+    await application.main();
+    await waitFor(find.byKey(const ValueKey('miohere-ready')));
+    for (final language in ['en', 'fi']) {
+      final finnish = language == 'fi';
+      if (finnish) {
+        await tester.tap(find.byKey(const ValueKey('island-tab-4')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('English'));
+        await tester.tap(find.text('English'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Suomi').last);
+        await waitFor(find.text('Asetukset'));
+      }
+      await tester.tap(find.byKey(const ValueKey('island-tab-0')));
+      await tester.pumpAndSettle();
+      await capture('01-device-$language');
+
+      await tester.tap(
+        find.byTooltip(finnish ? 'Tagien lämpökartta' : 'Tag heatmap'),
+      );
+      await waitFor(find.byType(FlutterMap));
+      await capture('02-helsinki-map-$language');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('island-tab-4')));
+      await tester.pumpAndSettle();
+      await capture('03-settings-$language');
+      await tester.ensureVisible(
+        find.text(finnish ? 'Esittelytila' : 'Demo mode'),
+      );
+      await tester.tap(find.text(finnish ? 'Esittelytila' : 'Demo mode'));
+      await waitFor(find.text(finnish ? 'Poistu esittelystä' : 'Exit demo'));
+      await tester.tap(find.byKey(const ValueKey('island-tab-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('hiking'));
+      await tester.pumpAndSettle();
+      String label(String key) =>
+          tr(tester.element(find.byKey(const ValueKey('miohere-ready'))), key);
+      await tester.enterText(
+        find.byType(TextField),
+        finnish ? 'Terveisiä Helsingistä! 🌿' : 'Hello from Helsinki! 🌿',
+      );
+      await tester.tap(find.byTooltip(label('Send')));
+      await tester.pumpAndSettle();
+      final acceptRules = find.text(label('Accept messaging rules'));
+      if (acceptRules.evaluate().isNotEmpty) {
+        await tester.tap(acceptRules);
+      }
+      await waitFor(find.text('Demo reply: message received 🙂'));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      // This is the actual user-visible demo, including its permanent banner.
+      await capture('04-demo-channel-$language');
+      await tester.tap(find.text(finnish ? 'Poistu esittelystä' : 'Exit demo'));
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  }, skip: !Platform.isIOS);
+}
