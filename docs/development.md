@@ -112,6 +112,15 @@ hand-edit or publish the generated plugin registrant as a workaround.
 
 ## iOS builds and store material
 
+App 0.16.3 negotiates event-driven live reception on iOS only with radio firmware
+0.11.1 or later. `bluetooth-central` permits BLE events to wake the App without
+an ongoing Dart heartbeat timer. The firmware still expires an unread pending
+delivery batch after six seconds and clears the queue on a new session; this
+does not introduce offline history or catch-up. Android keeps its existing
+foreground receiver service and heartbeat. Older firmware remains foreground
+only on iOS. Physical iPhone lock/suspension/force-quit and notification tests
+remain required; simulator or compile success is not background BLE acceptance.
+
 The current CI uses Flutter 3.41.2, Xcode 26.3 and the iOS 26 SDK on an Intel
 macOS 15 runner. Local Xcode 26.3 requires macOS 15.6 or later. Install a managed
 Ruby and CocoaPods rather than replacing the operating system's Ruby. Open

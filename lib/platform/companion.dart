@@ -95,6 +95,10 @@ class Companion
   @override
   bool get backgroundReception => _backgroundReception;
   bool _backgroundReception = false;
+  bool get _eventReception =>
+      Platform.isIOS && supportsEventReception(firmware);
+  Future<bool> _startBackgroundReception() async =>
+      _eventReception || await BackgroundRadioSession.start();
   bool _foreground = true;
   bool _wantReceive = false;
   int _foregroundEpoch = 0;
@@ -302,7 +306,7 @@ class Companion
 
   void _startHeartbeat(int session, int epoch) {
     _heartbeat?.cancel();
-    if (!_supportsForegroundLease) return;
+    if (!_supportsForegroundLease || _eventReception) return;
     _heartbeat = Timer.periodic(const Duration(seconds: 2), (_) async {
       if (!_foreground || session != _generation || epoch != _foregroundEpoch) {
         _heartbeat?.cancel();
@@ -371,7 +375,10 @@ class Companion
           await _request([22, 4], {13});
           if (_supportsForegroundLease) {
             verifyForegroundReply(
-              await _request(foregroundCommand(true), {0xf0}),
+              await _request(
+                foregroundCommand(true, eventDriven: _eventReception),
+                {0xf0},
+              ),
             );
           }
         });
@@ -699,7 +706,7 @@ class Companion
           );
         }
         _backgroundReception =
-            businessReady && await BackgroundRadioSession.start();
+            businessReady && await _startBackgroundReception();
         if (_backgroundReception) _foreground = true;
         _connected.add(true);
       });
@@ -730,7 +737,7 @@ class Companion
     // A recovery-only connection starts without the Android receiver service.
     // Start it when restored material makes that same connection business-ready.
     if (_device != null && !_backgroundReception) {
-      _backgroundReception = await BackgroundRadioSession.start();
+      _backgroundReception = await _startBackgroundReception();
       if (_backgroundReception) _foreground = true;
     }
     listenForMessages();
@@ -738,7 +745,7 @@ class Companion
 
   Future<void> refreshReceptionLanguage() async {
     if (_backgroundReception) {
-      _backgroundReception = await BackgroundRadioSession.start();
+      _backgroundReception = await _startBackgroundReception();
     }
   }
 
@@ -887,9 +894,16 @@ class Companion
             generation == _generation) {
           _waiting = false;
           while (_foreground && _receiveEnabled && generation == _generation) {
-            final frame = await _serial(
-              () => _request([10], {7, 8, 10, 16, 17, 27}),
-            );
+            final frame = await _serial(() async {
+              // A BLE event can wake iOS after its timers were suspended.
+              // Correct the radio clock from the phone before reading payloads.
+              final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+              if (_eventReception && (now - _lastClockSync).abs() >= 60) {
+                await _request([6, ...uint32(now)], {0});
+                _lastClockSync = now;
+              }
+              return _request([10], {7, 8, 10, 16, 17, 27});
+            });
             if (generation != _generation || !_foreground || !_receiveEnabled) {
               return;
             }

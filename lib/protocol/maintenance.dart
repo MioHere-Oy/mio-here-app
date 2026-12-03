@@ -18,8 +18,17 @@ void verifyUnpairReply(Uint8List frame) {
   }
 }
 
-Uint8List foregroundCommand(bool active) =>
-    Uint8List.fromList([..._prefix, 3, active ? 1 : 0]);
+bool supportsEventReception(String firmware) {
+  final match = RegExp(r'^MioHere-(\d+)\.(\d+)\.(\d+)$').firstMatch(firmware);
+  if (match == null) return false;
+  final major = int.parse(match[1]!);
+  final minor = int.parse(match[2]!);
+  final patch = int.parse(match[3]!);
+  return major > 0 || minor > 11 || (minor == 11 && patch >= 1);
+}
+
+Uint8List foregroundCommand(bool active, {bool eventDriven = false}) =>
+    Uint8List.fromList([..._prefix, 3, active ? (eventDriven ? 2 : 1) : 0]);
 void verifyForegroundReply(Uint8List frame) {
   if (frame.length != 6 ||
       frame[0] != 0xf0 ||
