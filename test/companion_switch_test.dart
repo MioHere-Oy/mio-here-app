@@ -29,15 +29,18 @@ void main() {
     },
   );
 
-  test('ordinary MeshCore sending and contacts are unsupported', () async {
-    final companion = Companion();
-    await expectLater(
-      companion.sendDirect('01' * 32, 'ordinary private message'),
-      throwsUnsupportedError,
-    );
-    await expectLater(companion.advertise(), throwsUnsupportedError);
-    await expectLater(companion.contacts(), throwsUnsupportedError);
-  });
+  test(
+    'private messages require a live radio; ordinary public adverts stay blocked',
+    () async {
+      final companion = Companion();
+      await expectLater(
+        companion.sendDirect('01' * 32, 'ordinary private message'),
+        throwsStateError,
+      );
+      await expectLater(companion.advertise(), throwsUnsupportedError);
+      await expectLater(companion.contacts(), throwsStateError);
+    },
+  );
   test(
     'OTA refuses firmware without DFU before disconnecting Companion',
     () async {

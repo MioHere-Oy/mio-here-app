@@ -4,6 +4,7 @@
 #include <cstring>
 #include <memory>
 #include <vector>
+#include <chrono>
 #include "tmap/reader.h"
 
 namespace {
@@ -80,9 +81,11 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_org_ihere_ihere_1app_TmapNative_p
     auto q=e->GetByteArrayElements(query,nullptr); auto bytes=e->GetArrayLength(query); tmap::SearchCursor cursor{};
     status=r.beginSearch(reinterpret_cast<char*>(q),bytes,tmap::SearchMode::Substring,cursor); e->ReleaseByteArrayElements(query,q,JNI_ABORT);
     auto search=[](void* ctx,const tmap::Poi& p,tmap::SearchMode)->bool { auto& v=static_cast<Results*>(ctx)->rows; for(auto& old:v) if(old.id==p.id) return true; v.push_back(p); return v.size()<160; };
-    for(int i=0;status==tmap::Status::Ok && !cursor.complete && i<128 && result.rows.size()<160;i++) {
+    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+    while(status==tmap::Status::Ok && !cursor.complete && result.rows.size()<160 && std::chrono::steady_clock::now()<deadline) {
       status=r.searchStep(cursor,256,search,&result); if(status==tmap::Status::More) status=tmap::Status::Ok;
     }
+    if(status==tmap::Status::Ok && !cursor.complete && result.rows.size()<160) { fail(e,"Map search needs more time. Try a smaller offline map."); return nullptr; }
   } else {
     tmap::Bounds b{int32_t(west*1e7),int32_t(south*1e7),int32_t(east*1e7),int32_t(north*1e7)};
     status=r.queryBounds(b,visit,&result);

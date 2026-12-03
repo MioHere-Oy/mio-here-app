@@ -9,7 +9,8 @@ Maintained by **MioHere Oy**. Original software is released under the [MIT Licen
 ## Features
 
 - **Tag channels:** interests, conversations and unread counts share one Tags page. Listening and advertising are separate choices. The App shows a local count of recently heard peers, rather than a membership roster.
-- **Text and emoji:** a 120-byte UTF-8 message budget, identified by Node ID. No editable social profiles, ordinary MeshCore private chat, images or voice clips.
+- **Text and emoji:** 120-byte Tag messages and native MeshCore private text (up to 160 UTF-8 bytes), identified by Node ID. No editable social profiles, images or voice clips.
+- **Private chats:** open heard nodes from a channel Messages page or tap a message avatar. Conversations retain their first source Tag and locally editable memo labels. Native MeshCore ACKs distinguish radio receipt from sending, timeout or rejection; device receipt is not a read receipt.
 - **Local ignores:** a visible Ignore sender action, preset reasons and custom notes; Settings provides reason editing and removal across all local Tag channels.
 - **Institution feeds:** review signed identities and descriptions, follow institutions, search/collapse categories and display only followed, verified announcements. Imported bare public keys receive explicitly unverified local labels.
 - **Offline maps:** a native TMAP reader renders a single-file map, POIs and offline search. The bundled sample covers part of Kunming, not the whole world.

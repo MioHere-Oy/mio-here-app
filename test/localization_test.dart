@@ -102,8 +102,8 @@ void main() {
       app.followed.add(org.id);
       await tester.pumpWidget(appRoot(language, app, radio));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const ValueKey('island-tab-3')));
-      await tester.tap(find.byKey(const ValueKey('island-tab-3')));
+      await tester.ensureVisible(find.byKey(const ValueKey('island-tab-4')));
+      await tester.tap(find.byKey(const ValueKey('island-tab-4')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('language-en')));
       await tester.pumpAndSettle();
@@ -111,8 +111,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Kieli'), findsOneWidget);
       expect(find.text('Asetukset'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const ValueKey('island-tab-2')));
-      await tester.tap(find.byKey(const ValueKey('island-tab-2')));
+      await tester.ensureVisible(find.byKey(const ValueKey('island-tab-3')));
+      await tester.tap(find.byKey(const ValueKey('island-tab-3')));
       await tester.pumpAndSettle();
       expect(find.text('Settings'), findsOneWidget);
       await tester.ensureVisible(find.text('Settings'));

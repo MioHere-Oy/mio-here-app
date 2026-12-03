@@ -37,6 +37,22 @@ String userError(Object error) {
       : error is StateError
       ? error.message.toString()
       : '';
+  const directMessages = {
+    'This node has not shared private messaging details yet',
+    'Connect the radio used for this private conversation',
+    'Connect your radio before starting a private conversation',
+    'Stop ignoring this node before sending a private message',
+    'Use up to 16 memo tags, each within 32 characters',
+    'Node details are not available yet',
+    'Use 1–160 UTF-8 bytes without null characters',
+    'This message is too long to retry again. Send a shorter message.',
+    'Send this text as a new message',
+  };
+  if (directMessages.contains(detail)) return detail;
+  if (text.contains('conflicting private message contact prefix') ||
+      text.contains('conflicting node identity')) {
+    return 'These node details are ambiguous. Reconnect your radio and try again.';
+  }
   const recoveryMessages = {
     'Use a recovery-file password of at least 12 characters',
     'The password is incorrect or the recovery file is damaged',

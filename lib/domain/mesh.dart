@@ -31,6 +31,22 @@ class GroupData {
 
 typedef DirectData = ({String prefix, int timestamp, String text});
 
+typedef DirectReceipt = ({int ack, int timeoutMs});
+typedef DirectAck = ({int ack, int roundTripMs});
+
+abstract interface class DirectRadio {
+  bool get supportsDirect;
+  bool get directReady;
+  Stream<DirectAck> get directAcknowledgements;
+  Future<void> registerDirectPeer(String publicKey);
+  Future<DirectReceipt> transmitDirect(
+    String publicKey,
+    String text,
+    int phoneTimestamp, {
+    int attempt = 0,
+  });
+}
+
 abstract interface class MeshRadio {
   Uint8List? get publicKey;
   Stream<GroupData> get groups;

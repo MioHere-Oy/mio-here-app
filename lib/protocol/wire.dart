@@ -59,6 +59,27 @@ sealed class TagPacket {
     final sender = hex(data.sublist(4, 12));
     final seq = read32(data, 12);
     try {
+      if (hasHeader(data, 6) && data.length >= 49) {
+        final key = data.sublist(16, 48);
+        if (hex(digestPrefix(key, 8)) != sender || data[48] > 4) return null;
+        var offset = 49;
+        final tags = <String>[];
+        for (var i = 0; i < data[48]; i++) {
+          if (offset >= data.length) return null;
+          final length = data[offset++];
+          if (length < 1 || offset + length > data.length) return null;
+          final tag = ascii.decode(data.sublist(offset, offset + length));
+          offset += length;
+          if (!isTag(tag) ||
+              (tags.isNotEmpty && tags.last.compareTo(tag) >= 0)) {
+            return null;
+          }
+          tags.add(tag);
+        }
+        return offset == data.length
+            ? NodeIdentity(sender, seq, key, tags)
+            : null;
+      }
       if (hasHeader(data, 5)) {
         if (data[16] == 0 && data.length == 17) {
           return HeatContribution(sender, seq, null, const []);
@@ -164,6 +185,28 @@ final class Interest extends TagPacket {
     return Uint8List.fromList([
       ...header(name.isEmpty ? 1 : 4),
       if (name.isNotEmpty) ...[displayName.length, ...displayName],
+      sorted.length,
+      for (final tag in sorted) ...[tag.length, ...ascii.encode(tag)],
+    ]);
+  }
+}
+
+final class NodeIdentity extends TagPacket {
+  const NodeIdentity(super.sender, super.sequence, this.publicKey, this.tags);
+  final Uint8List publicKey;
+  final List<String> tags;
+  @override
+  Uint8List encode() {
+    final sorted = tags.toSet().toList()..sort();
+    if (publicKey.length != 32 ||
+        hex(digestPrefix(publicKey, 8)) != sender ||
+        sorted.length > 4 ||
+        !sorted.every(isTag)) {
+      throw const FormatException('Invalid private messaging node identity');
+    }
+    return Uint8List.fromList([
+      ...header(6),
+      ...publicKey,
       sorted.length,
       for (final tag in sorted) ...[tag.length, ...ascii.encode(tag)],
     ]);

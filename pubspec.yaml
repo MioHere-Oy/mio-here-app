@@ -1,7 +1,7 @@
 name: miohere_app
 description: MioHere companion for interest channels, signed institution updates and private Tag heatmaps.
 publish_to: none
-version: 0.14.5+27
+version: 0.15.0+28
 flutter_launcher_icons:
   android: true
   ios: true

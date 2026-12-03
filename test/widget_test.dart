@@ -27,10 +27,11 @@ void main() {
       app.tags.add('hiking');
       await _tab(tester, 1);
       expect(find.text('Channels'), findsNothing);
-      expect(find.byKey(const ValueKey('island-tab-4')), findsNothing);
+      expect(find.byKey(const ValueKey('island-tab-5')), findsNothing);
       expect(find.text('hiking'), findsOneWidget);
       await _tap(tester, find.text('hiking'));
       expect(find.text('#hiking'), findsOneWidget);
+      expect(find.byTooltip('Heard nodes'), findsOneWidget);
       expect(app.joined, contains('hiking'));
       expect(app.discovering, isFalse);
       expect(radio.lastPacket, isNot(isA<Interest>()));
@@ -260,7 +261,7 @@ void main() {
       app.trusted[entry.id] = entry;
     }
     await app.setFeedCategory('campus-79', 'Education');
-    await _tab(tester, 2);
+    await _tab(tester, 3);
     await tester.enterText(
       find.byKey(const ValueKey('feed-search')),
       'Campus Channel 79',
@@ -351,7 +352,7 @@ void main() {
         find.widgetWithText(FilledButton, 'Start discovery'),
       );
       expect(discover.onPressed, isNull);
-      await tester.tap(find.byKey(const ValueKey('island-tab-2')));
+      await tester.tap(find.byKey(const ValueKey('island-tab-3')));
       await tester.pumpAndSettle();
       expect(find.text('Subscriptions'), findsOneWidget);
     },
@@ -412,7 +413,7 @@ void main() {
     expect(radio.lastPacket, isA<Interest>());
     expect((radio.lastPacket as Interest).tags, isEmpty);
 
-    await _tab(tester, 3);
+    await _tab(tester, 4);
     expect(find.text('Your display name'), findsNothing);
     expect(find.text('Edit display name'), findsNothing);
     expect(find.text('Tag heatmap privacy'), findsOneWidget);
@@ -471,7 +472,7 @@ void main() {
     final store = _MemoryStore();
     final radio = _TestRadio();
     final app = await _open(tester, radio, store);
-    await _tab(tester, 2);
+    await _tab(tester, 3);
     await _tap(tester, find.text('Paste subscription material'));
     await tester.enterText(find.byType(TextFormField), '{bad json');
     await _tap(tester, find.text('Review'));

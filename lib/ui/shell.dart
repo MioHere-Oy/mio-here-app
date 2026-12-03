@@ -35,6 +35,7 @@ import 'animal_shapes.dart';
 import 'firmware_update_dialog.dart';
 import 'offline_map_page.dart';
 import 'group_details.dart';
+import 'private_messages.dart';
 import 'legal_pages.dart';
 import '../platform/legal.dart';
 import 'package:latlong2/latlong.dart';
@@ -49,7 +50,7 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  static const _titles = ['Device', 'Tags', 'Feeds', 'Settings'];
+  static const _titles = ['Device', 'Tags', 'Chats', 'Feeds', 'Settings'];
   MioHere get app => widget.app;
   Companion get radio => widget.radio;
   int section = 0;
@@ -606,7 +607,8 @@ class _ShellState extends State<Shell> {
                     children: switch (section) {
                       0 => device(),
                       1 => tags(),
-                      2 => institutions(),
+                      2 => [PrivateInbox(app: app)],
+                      3 => institutions(),
                       _ => settings(),
                     },
                   ),
@@ -619,10 +621,15 @@ class _ShellState extends State<Shell> {
       bottomNavigationBar: IslandTabs(
         selected: section,
         labels: _titles.map((label) => tr(context, label)).toList(),
-        unread: {1: app.unreadChats, 2: app.unreadBulletins},
+        unread: {
+          1: app.unreadChats,
+          2: app.unreadPrivate,
+          3: app.unreadBulletins,
+        },
         icons: const [
           Icons.bluetooth,
           Icons.tag,
+          Icons.chat_bubble_outline,
           Icons.campaign_outlined,
           Icons.settings_outlined,
         ],
@@ -2058,6 +2065,20 @@ class _ConversationState extends State<_Conversation>
           actions: [
             if (widget.id.startsWith('#miohere-tag-'))
               IconButton(
+                tooltip: tr(context, 'Heard nodes'),
+                icon: const Icon(Icons.people_outline),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => ChannelNodesPage(
+                      app: app,
+                      tag: widget.id.substring('#miohere-tag-'.length),
+                    ),
+                  ),
+                ),
+              ),
+            if (widget.id.startsWith('#miohere-tag-'))
+              IconButton(
                 tooltip: tr(context, "Channel settings"),
                 icon: const Icon(Icons.router_outlined),
                 onPressed: () async {
@@ -2154,6 +2175,18 @@ class _ConversationState extends State<_Conversation>
                                         WrapCrossAlignment.center,
                                     spacing: 8,
                                     children: [
+                                      NodeAvatar(
+                                        app: app,
+                                        node: entry.sender,
+                                        sourceTag:
+                                            widget.id.startsWith(
+                                              '#miohere-tag-',
+                                            )
+                                            ? widget.id.substring(
+                                                '#miohere-tag-'.length,
+                                              )
+                                            : null,
+                                      ),
                                       LText(
                                         "{0}{1}",
                                         args: [

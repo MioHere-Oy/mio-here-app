@@ -52,7 +52,7 @@ void main() {
             lessThanOrEqualTo(72),
           );
         }
-        for (var index = 0; index < 4; index++) {
+        for (var index = 0; index < 5; index++) {
           final tab = find.byKey(ValueKey('island-tab-$index'));
           await tester.ensureVisible(tab);
           await tester.tap(tab);

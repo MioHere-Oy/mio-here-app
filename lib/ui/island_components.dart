@@ -277,6 +277,7 @@ class IslandTabs extends StatelessWidget {
                                 child: IslandIcon(switch (icons[i]) {
                                   Icons.bluetooth => 'Bluetooth',
                                   Icons.tag => 'Tag',
+                                  Icons.chat_bubble_outline => 'Chat',
                                   Icons.forum_outlined => 'RadioTower',
                                   Icons.campaign_outlined => 'Bell',
                                   _ => 'Settings',

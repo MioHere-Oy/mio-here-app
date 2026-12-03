@@ -136,6 +136,14 @@ String firmwareStatus(BuildContext context, String status, int percent) =>
     ? tr(context, 'Uploading firmware · {0}%', [percent])
     : tr(context, status);
 String localizeAlert(BuildContext context, String text) {
+  final direct = RegExp(
+    r'^Private message · Node ([a-f0-9]{16})$',
+  ).firstMatch(text);
+  if (direct != null) {
+    return tr(context, 'Private message · {0}', [
+      localizedNode(context, direct[1]!),
+    ]);
+  }
   final join = RegExp(
     r'^Node ([a-f0-9]{16}) (joined|withdrew from) #([a-z0-9-]+)$',
   ).firstMatch(text);

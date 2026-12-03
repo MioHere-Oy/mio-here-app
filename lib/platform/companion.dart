@@ -17,6 +17,7 @@ import '../protocol/business_frame.dart';
 import '../protocol/issuance.dart';
 import '../protocol/business_settings.dart';
 import '../protocol/recovery.dart';
+import '../protocol/direct.dart';
 import 'package:cryptography/cryptography.dart';
 
 // Nordic UART UUIDs and Companion frame layouts adapted from MeshCore Open.
@@ -58,7 +59,25 @@ class _Rejected implements Exception {
 }
 
 class Companion
-    implements MeshRadio, FirmwareRadio, HeatmapRadio, ForegroundRadio {
+    implements
+        MeshRadio,
+        FirmwareRadio,
+        HeatmapRadio,
+        ForegroundRadio,
+        DirectRadio {
+  @override
+  bool get supportsDirect {
+    final m = RegExp(r'^MioHere-(\d+)\.(\d+)\.(\d+)$').firstMatch(firmware);
+    return m != null && (int.parse(m[1]!) > 0 || int.parse(m[2]!) >= 10);
+  }
+
+  @override
+  bool get directReady => supportsDirect && businessReady;
+
+  final _directAcks = StreamController<DirectAck>.broadcast();
+  final _directIntroductions = <String>{};
+  @override
+  Stream<DirectAck> get directAcknowledgements => _directAcks.stream;
   @override
   bool connecting = false;
   @override
@@ -700,6 +719,7 @@ class Companion
 
   @override
   Future<void> disconnect() async {
+    _directIntroductions.clear();
     _backgroundReception = false;
     await BackgroundRadioSession.stop();
     _heartbeat?.cancel();
@@ -801,7 +821,11 @@ class Companion
   }
 
   void _receive(Uint8List frame) {
+    if (frame.isEmpty) return;
     switch (frame[0]) {
+      case 0x82:
+        final ack = decodeDirectAck(frame);
+        if (ack != null) _directAcks.add(ack);
       case 0x80:
       case 0x8a:
         _advertised.add(null);
@@ -834,6 +858,10 @@ class Companion
               return;
             }
             if (frame[0] == 10) break;
+            if (frame[0] == 7 || frame[0] == 16) {
+              final direct = decodeDirectMessage(frame);
+              if (direct != null) _direct.add(direct);
+            }
             if (frame[0] == 27) {
               if (frame.length >= 9 &&
                   frame[6] == 255 &&
@@ -943,15 +971,121 @@ class Companion
       });
 
   @override
-  Future<List<Peer>> contacts() async => throw UnsupportedError(
-    'Native MeshCore contacts are not part of MioHere',
-  );
+  Future<List<Peer>> contacts() => _serial(() async {
+    final peers = <Peer>[];
+    await _request(
+      [4],
+      {4},
+      intermediate: (frame) {
+        if (frame.length >= 33 && frame[0] == 3) {
+          final key = hex(frame.sublist(1, 33));
+          peers.add((
+            id: key,
+            name: nodeLabel(hex(digestPrefix(fromHex(key, 32), 8))),
+          ));
+        }
+      },
+    );
+    return peers;
+  });
 
   @override
-  Future<void> sendDirect(String key, String message) async =>
-      throw UnsupportedError(
-        'Native MeshCore private messages are not supported by MioHere',
+  Future<void> registerDirectPeer(String publicKey) => _serial(() async {
+    if (!supportsDirect || !businessReady) {
+      throw StateError(
+        'Update and connect an authorized radio to use private messages',
       );
+    }
+    final key = fromHex(publicKey, 32);
+    // Introduce our native MeshCore key when a heard peer becomes reply-capable,
+    // before the user composes the first message. No Tag or coordinates are advertised.
+    if (!_directIntroductions.contains(publicKey)) {
+      await _request([7, 1], {0});
+      _directIntroductions.add(publicKey);
+    }
+    var ambiguous = false;
+    await _request(
+      [4],
+      {4},
+      intermediate: (frame) {
+        if (frame.length >= 33 &&
+            frame[0] == 3 &&
+            hex(frame.sublist(1, 7)) == publicKey.substring(0, 12) &&
+            hex(frame.sublist(1, 33)) != publicKey) {
+          ambiguous = true;
+        }
+      },
+    );
+    if (ambiguous) {
+      throw const FormatException('Conflicting private message contact prefix');
+    }
+    try {
+      final existing = await _request([30, ...key], {3});
+      if (existing.length < 33 || hex(existing.sublist(1, 33)) != publicKey) {
+        throw const FormatException('Radio contact identity mismatch');
+      }
+      return;
+    } on _Rejected catch (e) {
+      if (e.code != 2) rethrow;
+    }
+    final label = utf8.encode(nodeLabel(hex(digestPrefix(key, 8))));
+    final stamp = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    await _request(
+      [
+        9,
+        ...key,
+        1,
+        0,
+        255,
+        ...List.filled(64, 0),
+        ...label,
+        ...List.filled(32 - label.length, 0),
+        ...uint32(stamp),
+        ...List.filled(8, 0),
+        ...uint32(stamp),
+      ],
+      {0},
+    );
+  });
+
+  @override
+  Future<DirectReceipt> transmitDirect(
+    String publicKey,
+    String text,
+    int phoneTimestamp, {
+    int attempt = 0,
+  }) => _serial(() async {
+    if (!supportsDirect || !businessReady) {
+      throw StateError(
+        'Update and connect an authorized radio to use private messages',
+      );
+    }
+    final command = directTextCommand(
+      publicKey,
+      text,
+      phoneTimestamp,
+      attempt: attempt,
+    );
+    if (attempt > 0) {
+      // A stale learned route must not make a user retry repeat the same dead path.
+      await _request([13, ...fromHex(publicKey, 32)], {0});
+    }
+    if (attempt > 0 || !_directIntroductions.contains(publicKey)) {
+      await _request([7, 1], {0});
+      _directIntroductions.add(publicKey);
+    }
+    return decodeDirectReceipt(await _request(command, {6}));
+  });
+
+  @override
+  Future<void> sendDirect(String key, String message) async {
+    await registerDirectPeer(key);
+    await transmitDirect(
+      key,
+      message,
+      DateTime.now().millisecondsSinceEpoch ~/ 1000,
+    );
+  }
 
   @override
   Future<void> setAdvertLocation(bool enabled) => _serial(() async {

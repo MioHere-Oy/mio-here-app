@@ -8,6 +8,7 @@
 #include <memory>
 #include <stdexcept>
 #include <vector>
+#include <chrono>
 
 namespace {
 class MapFile final : public tmap::RandomAccessFile {
@@ -154,10 +155,12 @@ NSData *tile(Map &map, int z, int x, int y) {
                   for (auto &old : v) if (old.id == p.id) return true;
                   v.push_back(p); return v.size() < 160;
                 };
-                for (int i = 0; status == tmap::Status::Ok && !cursor.complete && i < 128 && rows.size() < 160; ++i) {
+                const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+                while (status == tmap::Status::Ok && !cursor.complete && rows.size() < 160 && std::chrono::steady_clock::now() < deadline) {
                   status = reader.searchStep(cursor, 256, visit, &rows);
                   if (status == tmap::Status::More) status = tmap::Status::Ok;
                 }
+                if (status == tmap::Status::Ok && !cursor.complete && rows.size() < 160) throw std::runtime_error("Map search needs more time. Try a smaller offline map.");
               } else {
                 auto visit = [](void *ctx, const tmap::Poi &p) -> bool {
                   auto &v = *static_cast<std::vector<tmap::Poi> *>(ctx); v.push_back(p); return v.size() < 2048;
@@ -168,8 +171,11 @@ NSData *tile(Map &map, int z, int x, int y) {
               NSMutableArray *out = [NSMutableArray arrayWithCapacity:rows.size()];
               for (auto &p : rows) {
                 char category[128]{}; reader.categoryName(p.category, category, sizeof(category));
-                [out addObject:[NSString stringWithFormat:@"%llu\t%.7f\t%.7f\t%u\t%s\t%s",
-                  (unsigned long long)p.row, p.latitude / 1e7, p.longitude / 1e7, p.category, category, p.name]];
+                NSString *categoryName = [NSString stringWithUTF8String:category];
+                NSString *name = [NSString stringWithUTF8String:p.name];
+                if (!categoryName || !name) throw std::runtime_error("Invalid UTF-8 POI name");
+                [out addObject:[NSString stringWithFormat:@"%llu\t%.7f\t%.7f\t%u\t%@\t%@",
+                  (unsigned long long)p.row, p.latitude / 1e7, p.longitude / 1e7, p.category, categoryName, name]];
               }
               value = out;
             } else value = FlutterMethodNotImplemented;

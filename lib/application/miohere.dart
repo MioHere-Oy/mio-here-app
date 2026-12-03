@@ -17,6 +17,7 @@ part 'heatmap.dart';
 part 'ignored_nodes.dart';
 part 'private_receive.dart';
 part 'business_settings.dart';
+part 'direct_messages.dart';
 
 typedef ChatEntry = ({
   String sender,
@@ -36,6 +37,19 @@ class MioHere extends ChangeNotifier {
   MioHere(this.radio, this.store, {SubscriptionAuthority? authority})
     : authority = authority ?? SubscriptionAuthority.configured() {
     _subscriptions.add(
+      radio.direct.listen(
+        (packet) => unawaited(_guard(() => receiveDirectText(packet))),
+        onError: (Object error) => report(error),
+      ),
+    );
+    if (radio is DirectRadio) {
+      _subscriptions.add(
+        (radio as DirectRadio).directAcknowledgements.listen(
+          (ack) => unawaited(_guard(() => receiveDirectAck(ack))),
+        ),
+      );
+    }
+    _subscriptions.add(
       radio.groups.listen(
         (packet) => unawaited(_guard(() => _receive(packet))),
         onError: (Object error) => report(error),
@@ -45,6 +59,7 @@ class MioHere extends ChangeNotifier {
       radio.connected.listen((connected) {
         if (!connected) {
           _epoch++;
+          disconnectPrivateMessages();
           _slots.clear();
           _peers.clear();
           for (final group in _groupMembers.values) {
@@ -63,6 +78,12 @@ class MioHere extends ChangeNotifier {
   }
 
   final MeshRadio radio;
+  final nodeProfiles = <String, NodeProfile>{};
+  final _directConversations = <String, DirectConversation>{};
+  final _directTimers = <String, Timer>{};
+  final _earlyDirectAcks = <int, int>{};
+  Future<void> _directWrites = Future.value();
+  String? _directOwner;
   final LocalStore store;
   final SubscriptionAuthority authority;
   void notifyGroupState() => notifyListeners();
@@ -125,6 +146,9 @@ class MioHere extends ChangeNotifier {
 
   @override
   void dispose() {
+    for (final timer in _directTimers.values) {
+      timer.cancel();
+    }
     _refresh?.cancel();
     _expiry?.cancel();
     for (final subscription in _subscriptions) {
@@ -135,6 +159,7 @@ class MioHere extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    await loadDirectState();
     await loadBusinessSettings();
     await loadGroupState();
     tags.addAll(await store.getStringList('tags') ?? []);
@@ -221,6 +246,8 @@ class MioHere extends ChangeNotifier {
   }
 
   Future<void> setupRadio() async {
+    if (radio.publicKey != null) _directOwner = hex(radio.publicKey!);
+    await syncPrivateContacts();
     await radio.setAdvertLocation(false);
     if (_heatWithdrawPending) {
       await _announceHeatmap(await _channel(discoveryChannel), false);
@@ -416,6 +443,11 @@ class MioHere extends ChangeNotifier {
         ).encode(),
       );
       await _announceHeatmap(slot, selection.isNotEmpty);
+      await announceNodeIdentity(
+        selection
+            .where((tag) => joined.contains(tag) && !exited.contains(tag))
+            .toList(),
+      );
     });
     _discoveryWrites = pending.then<void>((_) {}, onError: (Object _) {});
     return pending;
@@ -530,6 +562,7 @@ class MioHere extends ChangeNotifier {
     if (!joined.contains(tag)) {
       throw StateError('Start listening to this Tag channel first');
     }
+    await announceNodeIdentity([tag]);
     final slot = await _channel(tagChannel(tag));
     final identity = await _next();
     final packet = TagChat(
@@ -603,6 +636,10 @@ class MioHere extends ChangeNotifier {
     }
     final packet = TagPacket.decode(frame.payload);
     if (packet == null || !await _acceptPrivatePacket(frame, packet)) return;
+    if (packet is NodeIdentity && _slots[discoveryChannel] == frame.slot) {
+      await receiveNodeIdentity(packet);
+      return;
+    }
     if (packet is HeatContribution && _slots[discoveryChannel] == frame.slot) {
       if (radio.publicKey == null ||
           packet.sender == hex(digestPrefix(radio.publicKey!, 8))) {
@@ -653,6 +690,7 @@ class MioHere extends ChangeNotifier {
         frame.packetId ?? '${slot.key}:${packet.sender}:${packet.sequence}',
       )) {
         final tag = slot.key.substring('#miohere-tag-'.length);
+        await rememberNode(packet.sender, tag);
         await observeMember(
           tag,
           packet.sender,
