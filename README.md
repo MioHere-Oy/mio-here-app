@@ -25,7 +25,7 @@ Maintained by **MioHere Oy**. Original software is released under the [MIT Licen
 | Target | Scope |
 | --- | --- |
 | Android | Physical BLE, native TMAP and resident background-reception integration |
-| iOS | Native TMAP tests verified on an iOS 18.5 simulator; current SDK validation, signing and physical BLE/background acceptance remain separate gates |
+| iOS | Xcode 26.3 / iOS SDK 26.2 unsigned Release build and native TMAP simulator tests verified; signing and physical BLE/background acceptance remain separate gates |
 | T9 | Physical test platform; current firmware advertises **MioHere T9** |
 | MioHere Card | Firmware targets; T9 substitutes for Card interaction tests, not physical board acceptance |
 
@@ -46,7 +46,7 @@ Use Flutter compatible with the Dart constraint in `pubspec.yaml`, an Android SD
 Install Git LFS before cloning, then run `git lfs pull` if the bundled `.tmap` map has not been downloaded. Large map assets use LFS; GitHub source ZIP downloads alone do not provide a complete build checkout.
 
 ```sh
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter analyze
 flutter test
 dart run tool/check_translations.dart

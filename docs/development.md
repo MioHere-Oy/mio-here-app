@@ -3,7 +3,7 @@
 ## Prerequisites and tests
 
 Install Flutter matching `pubspec.yaml`, Android SDK/NDK and a compatible JDK.
-Use `flutter pub get`, `flutter analyze`, `flutter test` and
+Use `flutter pub get --enforce-lockfile`, `flutter analyze`, `flutter test` and
 `dart run tool/check_translations.dart` from the repository root. Tests include
 bounded protocol parsing, business flows, recovery encryption, layout scaling,
 language coverage, failed writes and OTA validation. Generated synthetic recovery
@@ -128,7 +128,7 @@ Ruby and CocoaPods rather than replacing the operating system's Ruby. Open
 certificates and credentials outside the repository.
 
 ```sh
-flutter pub get
+flutter pub get --enforce-lockfile
 bash scripts/install_ios_pods.sh
 flutter build ios --release --no-codesign
 ```
