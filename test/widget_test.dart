@@ -563,11 +563,10 @@ print(json.dumps(m.create(root,publisher,'Trail Club','',now-60,now+3600,'TEST-O
     expect(app.chat[tagChannel('hiking')], isNull);
     await _tap(tester, find.byTooltip('Retry send'));
     expect(
-      find.text(
-        'Node ${hex(digestPrefix(radio.publicKey!, 8))} · Sent to radio',
-      ),
+      find.text('Node 6668…BD77'),
       findsOneWidget,
     );
+    expect(find.text('Sent to radio'), findsOneWidget);
     expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
     expect(app.chat[tagChannel('hiking')]!.single.outgoing, isTrue);
   });

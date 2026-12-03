@@ -24,3 +24,12 @@ password-encrypted file; ordinary phone history is not part of that format.
 The bundled map is a public OSM-derived sample. Native POI rendering/search and
 the smoothed aggregate heat overlay share it; personal exact coordinates are not
 sent by the heat contribution path. iOS native parity is not claimed.
+
+Content reports use an explicit immutable selection with a random request ID.
+Only a selected message, its phone receipt time, sender Node ID and reason are
+submitted after a separate preview and confirmation. Retries reuse that selection;
+there is no automatic offline reporting queue. Local ignore controls live in node
+details and remain independent of internet reporting. Report actions are hidden
+unless a service URL is configured. Submission requires valid service policy
+metadata; unconfigured or unavailable services cannot produce a success receipt.
+This client plumbing does not establish a deployed moderation operation.

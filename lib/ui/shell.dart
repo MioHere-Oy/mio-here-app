@@ -2,6 +2,8 @@ import 'package:path_provider/path_provider.dart';
 import '../platform/firmware_journal.dart';
 import 'usb_recovery_page.dart';
 import 'local_blacklist_page.dart';
+import 'content_report_page.dart';
+import '../platform/content_report_server.dart';
 import 'recovery_credentials_page.dart';
 import 'device_details_sheet.dart';
 import 'advanced_settings_page.dart';
@@ -2164,10 +2166,21 @@ class _ConversationState extends State<_Conversation>
                         itemBuilder: (context, index) {
                           final entry = entries[entries.length - index - 1];
                           return Align(
-                            alignment: Alignment.centerLeft,
+                            alignment: entry.outgoing
+                                ? Alignment.centerRight
+                                : Alignment.centerLeft,
                             child: Container(
-                              constraints: const BoxConstraints(maxWidth: 470),
-                              margin: const EdgeInsets.only(bottom: 10),
+                              constraints: BoxConstraints(
+                                maxWidth: MediaQuery.sizeOf(context).width < 600
+                                    ? (MediaQuery.sizeOf(context).width - 32) *
+                                          .84
+                                    : 470,
+                              ),
+                              margin: EdgeInsets.only(
+                                bottom: 14,
+                                left: entry.outgoing ? 24 : 0,
+                                right: entry.outgoing ? 0 : 24,
+                              ),
                               padding: const EdgeInsets.fromLTRB(
                                 17,
                                 13,
@@ -2176,9 +2189,18 @@ class _ConversationState extends State<_Conversation>
                               ),
                               decoration: BoxDecoration(
                                 color: entry.outgoing
-                                    ? islandMint
+                                    ? const Color(0xffd6eee6)
                                     : const Color(0xfffffff9),
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.only(
+                                  topLeft: const Radius.circular(20),
+                                  topRight: const Radius.circular(20),
+                                  bottomLeft: Radius.circular(
+                                    entry.outgoing ? 20 : 5,
+                                  ),
+                                  bottomRight: Radius.circular(
+                                    entry.outgoing ? 5 : 20,
+                                  ),
+                                ),
                                 border: Border.all(
                                   color: const Color(0xffd6dbcc),
                                 ),
@@ -2195,6 +2217,7 @@ class _ConversationState extends State<_Conversation>
                                       NodeAvatar(
                                         app: app,
                                         node: entry.sender,
+                                        compact: true,
                                         sourceTag:
                                             widget.id.startsWith(
                                               '#miohere-tag-',
@@ -2204,42 +2227,37 @@ class _ConversationState extends State<_Conversation>
                                               )
                                             : null,
                                       ),
-                                      LText(
-                                        "{0}{1}",
-                                        args: [
-                                          localizedNode(context, entry.sender),
-                                          entry.outgoing
-                                              ? tr(context, " · Sent to radio")
-                                              : tr(context, ""),
-                                        ],
+                                      Text(
+                                        localizedNode(context, entry.sender),
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
                                           fontSize: 12,
-                                          color: islandTeal,
+                                          color: islandBody,
                                         ),
                                       ),
-                                      if (!entry.outgoing)
+                                      if (configuredContentReports.configured &&
+                                          !entry.outgoing &&
+                                          entry.phoneTime != null)
                                         TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            minimumSize: const Size(48, 40),
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                            ),
-                                          ),
                                           icon: const Icon(
-                                            Icons.block_outlined,
+                                            Icons.flag_outlined,
                                             size: 16,
                                           ),
-                                          label: const LText('Ignore sender'),
-                                          onPressed: () => editIgnoredNode(
+                                          label: const LText('Report message'),
+                                          onPressed: () => Navigator.push(
                                             context,
-                                            app,
-                                            entry.sender,
+                                            MaterialPageRoute<void>(
+                                              builder: (_) => ContentReportPage(
+                                                node: entry.sender,
+                                                text: entry.text,
+                                                receivedAt: entry.phoneTime,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                     ],
                                   ),
-                                  const SizedBox(height: 5),
+                                  const SizedBox(height: 10),
                                   Text(
                                     entry.text,
                                     style: const TextStyle(
@@ -2247,7 +2265,12 @@ class _ConversationState extends State<_Conversation>
                                       height: 1.4,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: 10),
+                                  if (entry.outgoing)
+                                    const LText(
+                                      'Sent to radio',
+                                      style: TextStyle(fontSize: 11),
+                                    ),
                                   Text(
                                     entry.phoneTime == null
                                         ? tr(

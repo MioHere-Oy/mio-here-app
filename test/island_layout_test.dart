@@ -81,10 +81,17 @@ void main() {
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
+        expect(find.text('Ignore sender'), findsNothing);
+        final avatar = find.byTooltip('Node details').first;
+        await tester.ensureVisible(avatar);
+        await tester.tap(avatar);
+        await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Ignore sender'));
         await tester.tap(find.text('Ignore sender'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Ignore node'));
+        await tester.pumpAndSettle();
+        await tester.pageBack();
         await tester.pumpAndSettle();
         expect(
           find.text('Meet by the trail. Nähdään polun alussa!'),

@@ -9,6 +9,8 @@ import '../protocol/wire.dart';
 import 'island_components.dart';
 import 'local_blacklist_page.dart';
 import 'theme.dart';
+import 'content_report_page.dart';
+import '../platform/content_report_server.dart';
 
 class NodeAvatar extends StatelessWidget {
   const NodeAvatar({
@@ -16,15 +18,17 @@ class NodeAvatar extends StatelessWidget {
     required this.app,
     required this.node,
     this.sourceTag,
+    this.compact = false,
   });
   final MioHere app;
   final String node;
   final String? sourceTag;
+  final bool compact;
   @override
   Widget build(BuildContext context) => Tooltip(
     message: tr(context, 'Node details'),
     child: Material(
-      color: islandMint,
+      color: Colors.transparent,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -39,9 +43,21 @@ class NodeAvatar extends StatelessWidget {
           width: 44,
           height: 44,
           child: Center(
-            child: Text(
-              node.length >= 4 ? node.substring(0, 4).toUpperCase() : '·',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+            child: Container(
+              width: compact ? 30 : 44,
+              height: compact ? 30 : 44,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: islandMint,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                node.length >= 4 ? node.substring(0, 4).toUpperCase() : '·',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: compact ? 10 : 12,
+                ),
+              ),
             ),
           ),
         ),
@@ -258,6 +274,17 @@ class NodeDetailsPage extends StatelessWidget {
                 icon: const Icon(Icons.block_outlined),
                 label: LText(ignored ? 'Edit ignored node' : 'Ignore sender'),
               ),
+              if (configuredContentReports.configured)
+                TextButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => ContentReportPage(node: node),
+                    ),
+                  ),
+                  icon: const Icon(Icons.flag_outlined),
+                  label: const LText('Report node'),
+                ),
             ],
             if (profile?.publicKey != null)
               ExpansionTile(
@@ -543,10 +570,33 @@ class _PrivateConversationState extends State<PrivateConversationPage>
                                 ? Alignment.centerRight
                                 : Alignment.centerLeft,
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 470),
+                              constraints: BoxConstraints(
+                                maxWidth: MediaQuery.sizeOf(context).width < 600
+                                    ? (MediaQuery.sizeOf(context).width - 32) *
+                                          .84
+                                    : 470,
+                              ),
                               child: Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
-                                child: IslandCard(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: message.outgoing
+                                        ? const Color(0xffd6eee6)
+                                        : const Color(0xfffffff9),
+                                    border: Border.all(
+                                      color: const Color(0xffd6dbcc),
+                                    ),
+                                    borderRadius: BorderRadius.only(
+                                      topLeft: const Radius.circular(20),
+                                      topRight: const Radius.circular(20),
+                                      bottomLeft: Radius.circular(
+                                        message.outgoing ? 20 : 5,
+                                      ),
+                                      bottomRight: Radius.circular(
+                                        message.outgoing ? 5 : 20,
+                                      ),
+                                    ),
+                                  ),
                                   child: Padding(
                                     padding: const EdgeInsets.all(14),
                                     child: Column(
@@ -558,12 +608,36 @@ class _PrivateConversationState extends State<PrivateConversationPage>
                                           NodeAvatar(
                                             app: app,
                                             node: c.peer,
+                                            compact: true,
                                             sourceTag: c.sourceTag,
                                           ),
+                                        const SizedBox(height: 10),
                                         SelectableText(
                                           message.text,
                                           style: const TextStyle(fontSize: 16),
                                         ),
+                                        if (!message.outgoing &&
+                                            configuredContentReports.configured)
+                                          TextButton.icon(
+                                            onPressed: () => Navigator.push(
+                                              context,
+                                              MaterialPageRoute<void>(
+                                                builder: (_) =>
+                                                    ContentReportPage(
+                                                      node: c.peer,
+                                                      text: message.text,
+                                                      receivedAt:
+                                                          message.phoneTime,
+                                                    ),
+                                              ),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.flag_outlined,
+                                            ),
+                                            label: const LText(
+                                              'Report message',
+                                            ),
+                                          ),
                                         Text(
                                           formatPhoneTime(
                                             context,
