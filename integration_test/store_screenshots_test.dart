@@ -47,6 +47,18 @@ void main() {
       // Let transient in-App alerts disappear before taking store media.
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
+      final transient = find.byType(SnackBar).hitTestable();
+      final deadline = DateTime.now().add(const Duration(seconds: 20));
+      while (transient.evaluate().isNotEmpty &&
+          DateTime.now().isBefore(deadline)) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(
+        transient,
+        findsNothing,
+        reason: 'Store media must not hide the composer',
+      );
+      await tester.pumpAndSettle();
       final bytes = await binding.takeScreenshot(name);
       expect(bytes, isNotEmpty);
       await File('${output.path}/$name.png').writeAsBytes(bytes);
