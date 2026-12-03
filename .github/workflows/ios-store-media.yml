@@ -67,9 +67,17 @@ jobs:
           PY
       - name: Build screenshot test app
         timeout-minutes: 30
+        env:
+          FLUTTER_XCODE_ARCHS: x86_64
+          FLUTTER_XCODE_ONLY_ACTIVE_ARCH: 'YES'
         run: |
-          set -o pipefail
-          flutter build ios --simulator --debug --no-pub --target integration_test/store_screenshots_test.dart --verbose 2>&1 | tee ios-store-build.log
+          if flutter build ios --simulator --debug --no-pub --target integration_test/store_screenshots_test.dart --verbose > ios-store-build.log 2>&1; then
+            tail -n 20 ios-store-build.log
+          else
+            build_exit=$?
+            tail -n 80 ios-store-build.log
+            exit "$build_exit"
+          fi
       - name: Capture real App screens
         run: |
           set -o pipefail

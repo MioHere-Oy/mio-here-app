@@ -167,3 +167,7 @@ tests. Both simulator tests and store-media capture use a prebuilt App through
 `flutter drive`, so executing a test does not repeat the cold Xcode build.
 Cold simulator compilation has its own bounded budget and detailed build log;
 its timeout does not establish a code failure or a passing runtime test.
+On the Intel CI runner, simulator-only prebuild steps target `x86_64` using
+Flutter's `FLUTTER_XCODE_` build-setting forwarding. Device Release builds keep
+their normal architectures. Detailed prebuild output stays in the artifact log;
+the console receives a summary, avoiding repeated streaming of all Pod settings.
