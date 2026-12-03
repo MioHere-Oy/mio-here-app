@@ -80,6 +80,23 @@ private GPS traces, map-server credentials or internal source directories.
 
 ## Android signing
 
+## Deployed-service acceptance
+
+After public DNS and trusted TLS are ready, set `MIOHERE_SERVICE_CONFIG_FILE` to
+an external JSON file containing the public release configuration keys. Run
+`flutter test test/deployed_services_test.dart` to check the actual App HTTPS
+catalog/package validators and institution signatures against deployed services.
+The checks reject redirects, wrong-board packages and missing usable verified
+subscriptions. They do not write to radios or recovery credentials.
+
+OTA can be accepted first with
+`flutter test test/deployed_services_test.dart --plain-name "deployed HTTPS catalog"`.
+Keep actual BLE installation/reconnection/version acceptance separate: successful
+HTTP/package checks alone do not prove a radio update. Without configuration,
+these optional tests are explicitly skipped, never reported as deployed success.
+
+## Android signing
+
 Debug builds use the Android debug key. Release builds require the private
 properties file described in the README. No release keystore or password is
 provided. Test source compilation separately from any official signing or store upload.
