@@ -7,6 +7,7 @@ import 'messaging_rules.dart';
 import 'message_bubble.dart';
 import 'node_avatar_picker.dart';
 import '../platform/content_report_server.dart';
+import '../platform/message_notifications.dart';
 import 'recovery_credentials_page.dart';
 import 'device_details_sheet.dart';
 import 'advanced_settings_page.dart';
@@ -55,11 +56,13 @@ class Shell extends StatefulWidget {
     required this.radio,
     this.directoryUrl,
     this.directoryFetcher,
+    this.notifications,
   });
   final MioHere app;
   final Companion radio;
   final String? directoryUrl;
   final Future<String> Function(String)? directoryFetcher;
+  final MessageNotifications? notifications;
 
   @override
   State<Shell> createState() => _ShellState();
@@ -139,6 +142,38 @@ class _ShellState extends State<Shell> {
   String? feedCategory;
   int feedLimit = 30;
   StreamSubscription<String>? alerts;
+  StreamSubscription<IncomingAlert>? incomingAlerts;
+  late final messageNotifications =
+      widget.notifications ?? MessageNotifications();
+
+  void openNotificationTarget(String target) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (target == 'feeds') {
+        setState(() => section = 3);
+        if (!directoryLoaded) unawaited(loadInstitutionDirectory());
+      } else if (target == 'settings-test') {
+        setState(() => section = 4);
+      } else if (target.startsWith('#miohere-tag-')) {
+        unawaited(openTag(target.substring('#miohere-tag-'.length)));
+      } else {
+        final conversation = app.privateConversations
+            .where((c) => c.id == target)
+            .firstOrNull;
+        if (conversation != null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  PrivateConversationPage(app: app, conversation: conversation),
+            ),
+          );
+        }
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   final recoveryCredentials = RecoveryCredentials(PlatformRecoveryVault());
   FirmwareJournal? firmwareJournal;
   PendingFirmware? pendingFirmware;
@@ -194,6 +229,20 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     pendingLoaded = loadPendingFirmware();
+    incomingAlerts = app.incomingAlerts.listen((alert) {
+      if (mounted) {
+        unawaited(
+          messageNotifications
+              .show(
+                conversation: alert.conversation,
+                body: localizeAlert(context, alert.text),
+                unread:
+                    app.unreadChats + app.unreadPrivate + app.unreadBulletins,
+              )
+              .catchError(app.report),
+        );
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(connectLastSavedRadio());
     });
@@ -206,9 +255,23 @@ class _ShellState extends State<Shell> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    unawaited(
+      messageNotifications
+          .initialize(
+            onOpen: openNotificationTarget,
+            finnish: Localizations.localeOf(context).languageCode == 'fi',
+          )
+          .catchError(app.report),
+    );
+  }
+
+  @override
   void dispose() {
     feedSearch.dispose();
     alerts?.cancel();
+    incomingAlerts?.cancel();
     super.dispose();
   }
 
@@ -220,6 +283,7 @@ class _ShellState extends State<Shell> {
       rethrow;
     }
     if (radio.businessReady) await radio.startBusinessReception();
+    if (radio.businessReady) await messageNotifications.requestPermission();
     final issuance = radio.issuance;
     if (radio.businessReady && issuance != null) {
       try {
@@ -1944,6 +2008,36 @@ class _ShellState extends State<Shell> {
   });
 
   List<Widget> settings() => [
+    TextButton.icon(
+      onPressed: () => run(() async {
+        final testBody = tr(context, 'This is a test message notification.');
+        if (await messageNotifications.requestPermission(explicit: true)) {
+          await messageNotifications.show(
+            conversation: 'settings-test',
+            body: testBody,
+            unread: app.unreadChats + app.unreadPrivate + app.unreadBulletins,
+          );
+        } else {
+          showFeedback('Enable message notifications in your phone settings.');
+        }
+      }),
+      icon: const Icon(Icons.notifications_outlined),
+      label: const LText('Test message notification'),
+    ),
+    card(
+      ListTile(
+        leading: const Icon(Icons.notifications_active_outlined),
+        title: const LText('Message notifications'),
+        subtitle: const LText(
+          'Sound, vibration and banners are controlled by your phone notification settings.',
+        ),
+        trailing: const Icon(Icons.open_in_new),
+        onTap: () => run(() async {
+          await messageNotifications.requestPermission(explicit: true);
+          await messageNotifications.openSettings();
+        }),
+      ),
+    ),
     card(
       ListTile(
         leading: const Icon(Icons.info_outline),

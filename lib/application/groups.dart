@@ -147,7 +147,8 @@ extension InterestGroups on MioHere {
     if (ignoredNodes.containsKey(id)) return;
     if ((kind == 'joined' && preferences.joins) ||
         (kind == 'left' && preferences.departures)) {
-      _alerts.add(
+      emitIncomingAlert(
+        tagChannel(tag),
         '${nodeLabel(id)} ${kind == 'joined' ? 'joined' : 'withdrew from'} #$tag',
       );
     }

@@ -14,11 +14,78 @@ import 'package:miohere_app/ui/shell.dart';
 import 'package:miohere_app/application/store.dart';
 import 'package:miohere_app/ui/group_details.dart';
 import 'package:miohere_app/ui/local_blacklist_page.dart';
+import 'package:miohere_app/platform/message_notifications.dart';
 import 'package:miohere_app/ui/theme.dart';
 import 'package:miohere_app/l10n/ui_strings.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+class _MessageNotifications extends MessageNotifications {
+  final shown = <({String conversation, String body, int unread})>[];
+  @override
+  Future<void> initialize({
+    required void Function(String) onOpen,
+    required bool finnish,
+  }) async {}
+  @override
+  Future<void> show({
+    required String conversation,
+    required String body,
+    required int unread,
+  }) async {
+    shown.add((conversation: conversation, body: body, unread: unread));
+  }
+}
+
 void main() {
+  testWidgets(
+    'a background radio message reaches system notification delivery; muted messages do not',
+    (tester) async {
+      final radio = _TestRadio()..active = true;
+      final notifications = _MessageNotifications();
+      final app = await _open(
+        tester,
+        radio,
+        _MemoryStore(),
+        notifications: notifications,
+      );
+      app.joined.add('hiking');
+      await app.setupRadio();
+      await app.setGroupNotifications('hiking', joins: false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      radio.receivedGroups.add(
+        GroupData(
+          slot: 1,
+          payload: TagChat(
+            '11' * 8,
+            1,
+            'peer',
+            'radio notification test',
+          ).encode(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(notifications.shown, hasLength(1));
+      expect(notifications.shown.single.conversation, tagChannel('hiking'));
+      expect(
+        notifications.shown.single.body,
+        contains('radio notification test'),
+      );
+      expect(notifications.shown.single.unread, 1);
+      await app.setGroupNotifications('hiking', messages: false);
+      radio.receivedGroups.add(
+        GroupData(
+          slot: 1,
+          payload: TagChat('11' * 8, 2, 'peer', 'muted test').encode(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(notifications.shown, hasLength(1));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await app.leaveTag('hiking');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await radio.receivedGroups.close();
+    },
+  );
   testWidgets('settings show the chosen avatar immediately and after reload', (
     tester,
   ) async {
@@ -649,6 +716,7 @@ Future<MioHere> _open(
   LocalStore store, {
   String? directoryUrl,
   Future<String> Function(String)? directoryFetcher,
+  MessageNotifications? notifications,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(390, 1050);
@@ -663,6 +731,7 @@ Future<MioHere> _open(
         radio: radio,
         directoryUrl: directoryUrl,
         directoryFetcher: directoryFetcher,
+        notifications: notifications,
       ),
     ),
   );
@@ -691,6 +760,9 @@ Future<void> _tab(WidgetTester tester, int index) =>
     _tap(tester, find.byKey(ValueKey('island-tab-$index')));
 
 class _TestRadio extends Companion {
+  final receivedGroups = StreamController<GroupData>.broadcast(sync: true);
+  @override
+  Stream<GroupData> get groups => receivedGroups.stream;
   final _connections = StreamController<bool>.broadcast(sync: true);
   @override
   Stream<bool> get connected => _connections.stream;

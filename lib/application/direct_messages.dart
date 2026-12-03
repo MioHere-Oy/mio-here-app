@@ -105,8 +105,36 @@ extension PrivateMessages on MioHere {
     await store.setInt('node-avatar', value);
     avatarId = value;
     notifyGroupState();
-    if (privateMessagingReady && discovering) {
-      await announceNodeIdentity(selectedTags.toList());
+    await announceActiveNodeAvatar();
+  }
+
+  Future<void> announceActiveNodeAvatar() async {
+    if (privateMessagingReady) {
+      final activeTags =
+          joined
+              .where(
+                (tag) =>
+                    !exited.contains(tag) &&
+                    ((discovering && selectedTags.contains(tag)) ||
+                        (chat[tagChannel(tag)]?.any(
+                              (message) => message.outgoing,
+                            ) ??
+                            false) ||
+                        privateConversations.any(
+                          (conversation) =>
+                              conversation.sourceTag == tag &&
+                              conversation.messages.any(
+                                (message) => message.outgoing,
+                              ),
+                        )),
+              )
+              .toList()
+            ..sort();
+      for (var offset = 0; offset < activeTags.length; offset += 4) {
+        await announceNodeIdentity(
+          activeTags.sublist(offset, min(offset + 4, activeTags.length)),
+        );
+      }
     }
   }
 
@@ -383,7 +411,10 @@ extension PrivateMessages on MioHere {
   Future<void> announceNodeIdentity(List<String> tags) async {
     if (!privateMessagingReady || tags.isEmpty) return;
     // Keep the old radio connectable for OTA without emitting an unsupported frame.
-    if (radio is NodeAvatarRadio && !(radio as NodeAvatarRadio).supportsNodeAvatars) return;
+    if (radio is NodeAvatarRadio &&
+        !(radio as NodeAvatarRadio).supportsNodeAvatars) {
+      return;
+    }
     final identity = await _next();
     await radio.sendGroup(
       await _channel(discoveryChannel),
@@ -654,7 +685,10 @@ extension PrivateMessages on MioHere {
     );
     await savePrivateState();
     notifyInboxState();
-    _alerts.add('Private message · ${nodeLabel(profile.id)}');
+    emitIncomingAlert(
+      conversation.id,
+      'Private message · ${nodeLabel(profile.id)}',
+    );
   }
 
   void disconnectPrivateMessages() {

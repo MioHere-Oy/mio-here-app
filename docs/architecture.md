@@ -52,3 +52,16 @@ URL. Network failure retains available cached results and local subscriptions.
 The top add menu handles explicit local imports; it does not expose server URLs
 as a normal user task. Nearby wording describes the radio use case, not a GPS
 filter applied to the server directory.
+
+Avatar changes refresh node identity for channels where the user has already
+participated, including private conversations sourced from a Tag. This also
+runs on reconnect. Merely listening to a channel does not initiate an avatar
+announcement. Node details and private bubbles render the received peer ID,
+independently of the local avatar selection.
+
+Incoming alert events have a conversation target and reach local Android/iOS
+notification APIs even while the UI is backgrounded. The Android message
+channel is separate from the low-priority connected-device service channel.
+Message sounds, vibration and banners remain subject to notification permission,
+channel settings and system silent/Do Not Disturb policy. These are local
+notifications, not an internet message-push service or an offline inbox.

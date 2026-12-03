@@ -246,9 +246,32 @@ class _NodeDetailsBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      localizedNode(context, node),
-                      style: Theme.of(context).textTheme.titleLarge,
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 28,
+                          backgroundColor: islandMint,
+                          child: app.nodeAvatarId(node) == 0
+                              ? Text(
+                                  (node.length > 4
+                                          ? node.substring(0, 4)
+                                          : node)
+                                      .toUpperCase(),
+                                )
+                              : Text(
+                                  nodeAvatars[app.nodeAvatarId(node)],
+                                  textScaler: TextScaler.noScaling,
+                                  style: const TextStyle(fontSize: 36),
+                                ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            localizedNode(context, node),
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                      ],
                     ),
                     if (own) const LText('Your radio'),
                     const SizedBox(height: 12),

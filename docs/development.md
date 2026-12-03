@@ -103,3 +103,9 @@ these optional tests are explicitly skipped, never reported as deployed success.
 Debug builds use the Android debug key. Release builds require the private
 properties file described in the README. No release keystore or password is
 provided. Test source compilation separately from any official signing or store upload.
+
+Run store builds through `flutter build appbundle --release` with the private
+signing configuration. After tests or a standalone Gradle inventory task, allow
+Flutter's package/plugin preparation to run; a stale debug registrant can refer
+to the integration-test plugin which is absent from release compilation. Do not
+hand-edit or publish the generated plugin registrant as a workaround.

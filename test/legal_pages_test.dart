@@ -73,7 +73,7 @@ void main() {
                 File('assets/legal/android-notices.json').readAsStringSync(),
               )
               as List;
-      expect(native.length, 141);
+      expect(native.length, 142);
       final nordic = native.singleWhere(
         (e) => (e['name'] as String).contains('no.nordicsemi.android:dfu'),
       );

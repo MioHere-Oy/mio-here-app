@@ -4,9 +4,39 @@ import 'package:miohere_app/application/miohere.dart';
 import 'package:miohere_app/domain/node_avatar.dart';
 import 'package:miohere_app/protocol/wire.dart';
 import 'package:miohere_app/ui/node_avatar_picker.dart';
+import 'package:miohere_app/ui/private_messages.dart';
 import 'support/direct_fakes.dart';
 
 void main() {
+  testWidgets(
+    'node details display the remote emoji rather than the local avatar',
+    (tester) async {
+      final radio = DirectTestRadio();
+      final app = MioHere(radio, DirectTestStore())..joined.add('hiking');
+      await app.setupRadio();
+      await app.setNodeAvatar(7);
+      await app.receiveNodeIdentity(
+        NodeIdentity(radio.peer, 1, radio.peerKey, ['hiking'], avatarId: 600),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NodeDetailsPage(app: app, node: radio.peer),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(nodeAvatars[600]), findsOneWidget);
+      expect(find.text(nodeAvatars[7]), findsNothing);
+      await app.receiveNodeIdentity(
+        NodeIdentity(radio.peer, 2, radio.peerKey, ['hiking'], avatarId: 601),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(nodeAvatars[600]), findsNothing);
+      expect(find.text(nodeAvatars[601]), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      app.dispose();
+      await radio.close();
+    },
+  );
   test(
     'catalog has over 500 distinct emoji, stable initial IDs and two-byte IDs',
     () {

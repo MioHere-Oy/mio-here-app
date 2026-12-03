@@ -27,6 +27,8 @@ typedef ChatEntry = ({
   bool outgoing,
   int? phoneTime,
 });
+
+typedef IncomingAlert = ({String conversation, String text});
 typedef Bulletin = ({
   String institution,
   String root,
@@ -134,6 +136,13 @@ class MioHere extends ChangeNotifier {
   final _random = Random();
   final _alerts = StreamController<String>.broadcast();
   Stream<String> get alerts => _alerts.stream;
+  final _incomingAlerts = StreamController<IncomingAlert>.broadcast();
+  Stream<IncomingAlert> get incomingAlerts => _incomingAlerts.stream;
+  void emitIncomingAlert(String conversation, String text) {
+    _alerts.add(text);
+    _incomingAlerts.add((conversation: conversation, text: text));
+  }
+
   bool alertOnBulletin = false;
   String? notice;
   bool discovering = false;
@@ -158,6 +167,7 @@ class MioHere extends ChangeNotifier {
       unawaited(subscription.cancel());
     }
     unawaited(_alerts.close());
+    unawaited(_incomingAlerts.close());
     super.dispose();
   }
 
@@ -276,6 +286,7 @@ class MioHere extends ChangeNotifier {
         await _channel(announcementsChannel);
       });
     }
+    await _guard(announceActiveNodeAvatar);
     notifyListeners();
   }
 
@@ -718,7 +729,10 @@ class MioHere extends ChangeNotifier {
         );
         if (groupNotifications(tag).messages &&
             !muted.contains('${slot.key}:${packet.sender}')) {
-          _alerts.add('#$tag · ${nodeLabel(packet.sender)}: ${packet.text}');
+          emitIncomingAlert(
+            slot.key,
+            '#$tag · ${nodeLabel(packet.sender)}: ${packet.text}',
+          );
         }
       }
     }
@@ -823,7 +837,7 @@ class MioHere extends ChangeNotifier {
     if (alertOnBulletin &&
         followed.contains(institution.id) &&
         trusted[institution.id]?.root == institution.root) {
-      _alerts.add('New bulletin from ${institution.name}');
+      emitIncomingAlert('feeds', 'New bulletin from ${institution.name}');
     }
   }
 

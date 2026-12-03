@@ -696,4 +696,9 @@ const finnish = <String, String>{
   "No institutions available yet": "Organisaatioita ei ole vielä saatavilla",
   "Nearby updates": "Päivityksiä lähistöltä",
   "Subscribe to nearby schools, clubs and organisations. Receive their updates over radio.": "Tilaa lähialueen koulujen, kerhojen ja organisaatioiden päivityksiä. Vastaanota ne radiolla.",
+  "Message notifications": "Viesti-ilmoitukset",
+  "Sound, vibration and banners are controlled by your phone notification settings.": "Ääntä, värinää ja ilmoitusbannereita hallitaan puhelimen ilmoitusasetuksissa.",
+  "This is a test message notification.": "Tämä on viesti-ilmoituksen testi.",
+  "Test message notification": "Testaa viesti-ilmoitus",
+  "Enable message notifications in your phone settings.": "Ota viesti-ilmoitukset käyttöön puhelimen asetuksissa.",
 };

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miohere_app/application/miohere.dart';
 import 'package:miohere_app/l10n/ui_strings.dart';
 import 'package:miohere_app/protocol/wire.dart';
+import 'package:miohere_app/domain/node_avatar.dart';
 import 'package:miohere_app/ui/private_messages.dart';
 import 'package:miohere_app/ui/theme.dart';
 import 'support/direct_fakes.dart';
@@ -54,6 +55,37 @@ void main() {
         ),
         home: home,
       );
+
+  widgetCase(
+    'private messages render the received peer avatar and refresh it',
+    (tester) async {
+      final conversation = await app.openPrivateConversation(
+        radio.peer,
+        sourceTag: 'hiking',
+      );
+      await app.setNodeAvatar(7);
+      await app.receiveNodeIdentity(
+        NodeIdentity(radio.peer, 1, radio.peerKey, ['hiking'], avatarId: 600),
+      );
+      radio.directController.add((
+        prefix: hex(radio.peerKey).substring(0, 12),
+        timestamp: 42,
+        text: 'remote avatar test',
+      ));
+      await tester.pumpWidget(
+        root(PrivateConversationPage(app: app, conversation: conversation)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(nodeAvatars[600]), findsWidgets);
+      expect(find.text(nodeAvatars[7]), findsNothing);
+      await app.receiveNodeIdentity(
+        NodeIdentity(radio.peer, 2, radio.peerKey, ['hiking'], avatarId: 601),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(nodeAvatars[600]), findsNothing);
+      expect(find.text(nodeAvatars[601]), findsWidgets);
+    },
+  );
 
   widgetCase(
     'heard-node avatar opens details and a working source-tag private conversation',
