@@ -20,7 +20,7 @@ jobs:
       - run: |
           test -d "$DEVELOPER_DIR"
           xcodebuild -version
-          flutter pub get
+          flutter pub get --enforce-lockfile
       - run: bash scripts/install_ios_pods.sh
       - name: Select iOS 26 iPhone
         run: |
