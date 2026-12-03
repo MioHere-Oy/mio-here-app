@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../platform/legal.dart';
 import 'island_components.dart';
+import 'privacy_page.dart';
 
 class AboutMioHerePage extends StatefulWidget {
   const AboutMioHerePage({super.key});
@@ -93,6 +94,17 @@ class _AboutMioHerePageState extends State<AboutMioHerePage> {
               MaterialPageRoute<void>(
                 builder: (_) => const LicensesAndNoticesPage(),
               ),
+            ),
+          ),
+        ),
+        IslandCard(
+          child: ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const LText('Privacy policy'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const PrivacyPage()),
             ),
           ),
         ),

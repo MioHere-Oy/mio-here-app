@@ -46,6 +46,7 @@ import 'offline_map_page.dart';
 import 'group_details.dart';
 import 'private_messages.dart';
 import 'legal_pages.dart';
+import 'privacy_page.dart';
 import '../platform/legal.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -2196,6 +2197,15 @@ class _ShellState extends State<Shell> {
         onChanged: busy
             ? null
             : (value) => run(() => app.toggleBulletinAlerts(value)),
+      ),
+    ),
+    ListTile(
+      leading: const Icon(Icons.privacy_tip_outlined),
+      title: const LText('Privacy policy'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const PrivacyPage()),
       ),
     ),
     ListTile(

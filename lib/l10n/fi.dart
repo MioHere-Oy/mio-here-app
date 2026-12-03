@@ -701,4 +701,13 @@ const finnish = <String, String>{
   "This is a test message notification.": "Tämä on viesti-ilmoituksen testi.",
   "Test message notification": "Testaa viesti-ilmoitus",
   "Enable message notifications in your phone settings.": "Ota viesti-ilmoitukset käyttöön puhelimen asetuksissa.",
+  "Privacy policy": "Tietosuojakäytäntö",
+  "This summary is available offline. The full policy on our website explains online services and your rights.": "Tämä yhteenveto on käytettävissä ilman internetyhteyttä. Verkkosivustomme täydellinen tietosuojakäytäntö kertoo verkkopalveluista ja oikeuksistasi.",
+  "Radio messages use Bluetooth and LoRa. Conversations, subscriptions, local labels and ignored nodes are saved on your phone.": "Radioviestit käyttävät Bluetoothia ja LoRaa. Keskustelut, tilaukset, paikalliset tunnisteet ja ohitetut solmut tallennetaan puhelimeesi.",
+  "Tag channels are public interest channels. Other receivers may keep their own copies of messages.": "Tag-kanavat ovat julkisia kiinnostuskanavia. Muut vastaanottajat voivat säilyttää omia kopioitaan viesteistä.",
+  "Heatmap contributions are optional and off by default. Shared areas are at least 1 km across. You can turn contributions off in Tag heatmap privacy.": "Lämpökartan aluetietojen jakaminen on vapaaehtoista ja oletuksena pois käytöstä. Jaetut alueet ovat vähintään 1 km:n levyisiä. Voit poistaa jakamisen käytöstä Tag-lämpökartan yksityisyysasetuksissa.",
+  "Firmware checks and institution directory downloads contact our servers. The servers receive network information, including your IP address and request metadata.": "Laiteohjelmiston tarkistukset ja organisaatiohakemiston lataukset ottavat yhteyden palvelimiimme. Palvelimet vastaanottavat verkkotietoja, kuten IP-osoitteesi ja pyyntöjen metatietoja.",
+  "To remove all phone-local App data, use your phone settings to clear MioHere storage or delete the App. Keep an encrypted recovery credential export if you need it later.": "Poista puhelimeen tallennetut sovellustiedot tyhjentämällä MioHeren tallennustila puhelimen asetuksista tai poistamalla sovellus. Säilytä salattu palautustunnistetiedosto, jos tarvitset sitä myöhemmin.",
+  "Read full privacy policy online": "Lue täydellinen tietosuojakäytäntö verkossa",
+  "Could not open the website. Try again when you are online.": "Verkkosivua ei voitu avata. Yritä uudelleen, kun internetyhteys on käytettävissä.",
 };

@@ -6,8 +6,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:miohere_app/platform/legal.dart';
 import 'package:miohere_app/ui/legal_pages.dart';
+import 'package:miohere_app/ui/privacy_page.dart';
 
 void main() {
+  testWidgets(
+    'Privacy summary and full policy address work without a network',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: PrivacyPage()));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('This summary is available offline'),
+        findsOneWidget,
+      );
+      expect(find.text('hello@miohere.com'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(privacyPolicyUrl),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text(privacyPolicyUrl), findsOneWidget);
+      expect(find.text('Read full privacy policy online'), findsOneWidget);
+    },
+  );
   test(
     'Bundled TMAP entry uses the owner-authorized MIT grant and notices',
     () async {
