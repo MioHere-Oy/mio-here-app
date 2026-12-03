@@ -82,7 +82,8 @@ void main() {
         // Capture real detailed Helsinki tiles only after native POIs appear.
         await waitFor(find.byIcon(Icons.place));
         await capture('02-helsinki-map-$language');
-        await tester.pageBack();
+        // pageBack() looks for the English "Back" tooltip and fails in Finnish.
+        await tester.tap(find.byType(BackButton).hitTestable());
         await tester.pumpAndSettle();
 
         await tester.tap(find.byKey(const ValueKey('island-tab-4')));

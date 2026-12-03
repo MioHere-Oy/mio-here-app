@@ -440,11 +440,11 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
           locationSettings: Platform.isAndroid
               ? AndroidSettings(
                   forceLocationManager: true,
-                  accuracy: LocationAccuracy.high,
+                  accuracy: LocationAccuracy.low,
                   timeLimit: const Duration(seconds: 20),
                 )
               : const LocationSettings(
-                  accuracy: LocationAccuracy.high,
+                  accuracy: LocationAccuracy.low,
                   timeLimit: Duration(seconds: 20),
                 ),
         );
