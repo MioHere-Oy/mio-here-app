@@ -42,6 +42,8 @@ void main() {
     final output = Directory('${root.path}/store-screenshots');
     await output.create(recursive: true);
     Future<void> capture(String name) async {
+      // Let transient in-App alerts disappear before taking store media.
+      await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
       final bytes = await binding.takeScreenshot(name);
       expect(bytes, isNotEmpty);
@@ -69,6 +71,13 @@ void main() {
         find.byTooltip(finnish ? 'Tagien lämpökartta' : 'Tag heatmap'),
       );
       await waitFor(find.byType(FlutterMap));
+      final mapContext = tester.element(find.byType(FlutterMap));
+      for (var step = 0; step < 2; step++) {
+        await tester.tap(find.byTooltip(tr(mapContext, 'Zoom in')));
+        await tester.pumpAndSettle();
+      }
+      // Capture real detailed Helsinki tiles only after native POIs appear.
+      await waitFor(find.byIcon(Icons.place));
       await capture('02-helsinki-map-$language');
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -83,8 +92,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('hiking'));
       await tester.pumpAndSettle();
-      String label(String key) =>
-          tr(tester.element(find.byKey(const ValueKey('miohere-ready'))), key);
+      final chatContext = tester.element(find.byType(TextField).first);
+      String label(String key) => tr(chatContext, key);
       await tester.enterText(
         find.byType(TextField),
         finnish ? 'Terveisiä Helsingistä! 🌿' : 'Hello from Helsinki! 🌿',
