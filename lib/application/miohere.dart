@@ -37,8 +37,12 @@ typedef Bulletin = ({
 });
 
 class MioHere extends ChangeNotifier {
-  MioHere(this.radio, this.store, {SubscriptionAuthority? authority})
-    : authority = authority ?? SubscriptionAuthority.configured() {
+  MioHere(
+    this.radio,
+    this.store, {
+    SubscriptionAuthority? authority,
+    this.isDemo = false,
+  }) : authority = authority ?? SubscriptionAuthority.configured() {
     _subscriptions.add(
       radio.direct.listen(
         (packet) => unawaited(_guard(() => receiveDirectText(packet))),
@@ -81,6 +85,7 @@ class MioHere extends ChangeNotifier {
   }
 
   final MeshRadio radio;
+  final bool isDemo;
   final nodeProfiles = <String, NodeProfile>{};
   final _directConversations = <String, DirectConversation>{};
   final _directTimers = <String, Timer>{};

@@ -59,4 +59,22 @@ jobs:
               subprocess.run(['xcrun', 'simctl', 'boot', device['udid']], check=True)
           subprocess.run(['xcrun', 'simctl', 'bootstatus', device['udid'], '-b'], check=True)
           PY
-      - run: flutter test integration_test/tmap_native_test.dart -d "$MIOHERE_IOS_SIMULATOR" --timeout 10m
+      - name: Test native map on iOS
+        run: |
+          set -o pipefail
+          flutter test integration_test/tmap_native_test.dart -d "$MIOHERE_IOS_SIMULATOR" --timeout 10m --verbose 2>&1 | tee ios-integration.log
+      - name: Capture simulator diagnostics
+        if: failure()
+        run: |
+          mkdir -p ios-diagnostics
+          xcrun simctl list devices > ios-diagnostics/devices.txt
+          xcrun simctl spawn "$MIOHERE_IOS_SIMULATOR" log show --last 20m --style compact --predicate 'process == "Runner"' > ios-diagnostics/runner.log 2>&1 || true
+          xcrun simctl io "$MIOHERE_IOS_SIMULATOR" screenshot ios-diagnostics/simulator.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-integration-diagnostics
+          path: |
+            ios-integration.log
+            ios-diagnostics/
+          if-no-files-found: ignore

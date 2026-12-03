@@ -418,7 +418,7 @@ class _NodeDetailsBody extends StatelessWidget {
                 icon: const Icon(Icons.block_outlined),
                 label: LText(ignored ? 'Edit ignored node' : 'Ignore sender'),
               ),
-              if (configuredContentReports.configured)
+              if (!app.isDemo && configuredContentReports.configured)
                 TextButton.icon(
                   onPressed: () => Navigator.push(
                     context,
@@ -743,6 +743,7 @@ class _PrivateConversationState extends State<PrivateConversationPage>
                             text: message.text,
                             onLongPress:
                                 !message.outgoing &&
+                                    !app.isDemo &&
                                     configuredContentReports.configured
                                 ? () => Navigator.push(
                                     context,

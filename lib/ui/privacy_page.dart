@@ -46,7 +46,7 @@ class PrivacyPage extends StatelessWidget {
                 ),
                 SizedBox(height: 16),
                 LText(
-                  'To remove all phone-local App data, use your phone settings to clear MioHere storage or delete the App. Keep an encrypted recovery credential export if you need it later.',
+                  'To remove conversations and preferences, clear MioHere storage in your phone settings or delete the App. Recovery credentials use separate protected storage. Keep an encrypted export if you need them later.',
                 ),
               ],
             ),

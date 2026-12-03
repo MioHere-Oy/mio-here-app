@@ -47,6 +47,7 @@ import 'group_details.dart';
 import 'private_messages.dart';
 import 'legal_pages.dart';
 import 'privacy_page.dart';
+import 'demo_page.dart';
 import '../platform/legal.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -209,6 +210,7 @@ class _ShellState extends State<Shell> {
   }
 
   Future<void> loadPendingFirmware() async {
+    if (app.isDemo) return;
     try {
       final journal = FirmwareJournal(
         await getApplicationSupportDirectory(),
@@ -231,7 +233,7 @@ class _ShellState extends State<Shell> {
     super.initState();
     pendingLoaded = loadPendingFirmware();
     incomingAlerts = app.incomingAlerts.listen((alert) {
-      if (mounted) {
+      if (mounted && !app.isDemo) {
         unawaited(
           messageNotifications
               .show(
@@ -258,6 +260,7 @@ class _ShellState extends State<Shell> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (app.isDemo) return;
     unawaited(
       messageNotifications
           .initialize(
@@ -284,7 +287,9 @@ class _ShellState extends State<Shell> {
       rethrow;
     }
     if (radio.businessReady) await radio.startBusinessReception();
-    if (radio.businessReady) await messageNotifications.requestPermission();
+    if (radio.businessReady && !app.isDemo) {
+      await messageNotifications.requestPermission();
+    }
     final issuance = radio.issuance;
     if (radio.businessReady && issuance != null) {
       try {
@@ -433,6 +438,12 @@ class _ShellState extends State<Shell> {
   }
 
   Future<void> updateFirmware() async {
+    if (app.isDemo) {
+      showFeedback(
+        'Firmware installation needs a real radio. Exit demo mode to update your radio.',
+      );
+      return;
+    }
     final language = Localizations.localeOf(context).languageCode;
     await pendingLoaded;
     if (pendingFirmware case final pending?) {
@@ -1074,9 +1085,14 @@ class _ShellState extends State<Shell> {
           icon: const Icon(Icons.system_update_alt),
           label: const LText("Check firmware update"),
         ),
-        const LText(
-          'Checking and downloading updates needs internet. An already downloaded update can be installed offline.',
-        ),
+        if (app.isDemo)
+          const LText(
+            'Firmware installation needs a real radio. Exit demo mode to update your radio.',
+          )
+        else
+          const LText(
+            'Checking and downloading updates needs internet. An already downloaded update can be installed offline.',
+          ),
       ],
     ] else ...[
       if (app.savedRadios.isNotEmpty)
@@ -1116,93 +1132,94 @@ class _ShellState extends State<Shell> {
             ),
           ),
         ),
-      StreamBuilder<bool>(
-        stream: radio.scanning,
-        builder: (context, scanState) {
-          final scanning = scanState.data == true;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                // The Animal Island button paints a raised lower edge. Keep
-                // scan results clear of that edge, including while it animates.
-                padding: const EdgeInsets.only(top: 4, bottom: 18),
-                child: FilledButton.icon(
-                  onPressed: busy || scanning
-                      ? null
-                      : () => run(() async {
-                          await radio.scan();
-                          if (mounted) setState(() => scanStarted = true);
-                        }),
-                  icon: const IslandIcon('Search', size: 24),
-                  label: Text(
-                    scanning
-                        ? tr(context, "Scanning…")
-                        : tr(context, "Scan for radios"),
+      if (!app.isDemo)
+        StreamBuilder<bool>(
+          stream: radio.scanning,
+          builder: (context, scanState) {
+            final scanning = scanState.data == true;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  // The Animal Island button paints a raised lower edge. Keep
+                  // scan results clear of that edge, including while it animates.
+                  padding: const EdgeInsets.only(top: 4, bottom: 18),
+                  child: FilledButton.icon(
+                    onPressed: busy || scanning
+                        ? null
+                        : () => run(() async {
+                            await radio.scan();
+                            if (mounted) setState(() => scanStarted = true);
+                          }),
+                    icon: const IslandIcon('Search', size: 24),
+                    label: Text(
+                      scanning
+                          ? tr(context, "Scanning…")
+                          : tr(context, "Scan for radios"),
+                    ),
                   ),
                 ),
-              ),
-              StreamBuilder(
-                stream: radio.scans,
-                builder: (context, snapshot) {
-                  final results = snapshot.data ?? [];
-                  if (results.isEmpty) {
-                    if (scanning) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          IslandSectionDivider(tr(context, 'Nearby radios')),
-                          const IslandRadioSkeleton(),
-                        ],
-                      );
-                    }
-                    return scanStarted && !scanning && !busy
-                        ? IslandNoData(
-                            title: tr(context, "No radios found"),
-                            description: tr(
-                              context,
-                              "Turn on your radio and scan again.",
-                            ),
-                            icon: Icons.search,
-                          )
-                        : const SizedBox.shrink();
-                  }
-                  return Column(
-                    children: [
-                      IslandSectionDivider(
-                        tr(context, 'Nearby radios'),
-                        count: results.length,
-                      ),
-                      for (final result in results)
-                        card(
-                          Semantics(
-                            container: true,
-                            child: ListTile(
-                              leading: const Icon(Icons.bluetooth_searching),
-                              title: Text(
-                                result.advertisementData.advName.isEmpty
-                                    ? tr(context, "MioHere radio")
-                                    : result.advertisementData.advName,
+                StreamBuilder(
+                  stream: radio.scans,
+                  builder: (context, snapshot) {
+                    final results = snapshot.data ?? [];
+                    if (results.isEmpty) {
+                      if (scanning) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            IslandSectionDivider(tr(context, 'Nearby radios')),
+                            const IslandRadioSkeleton(),
+                          ],
+                        );
+                      }
+                      return scanStarted && !scanning && !busy
+                          ? IslandNoData(
+                              title: tr(context, "No radios found"),
+                              description: tr(
+                                context,
+                                "Turn on your radio and scan again.",
                               ),
-                              subtitle: Text(result.device.remoteId.str),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: busy
-                                  ? null
-                                  : () => run(() async {
-                                      await radio.connect(result.device);
-                                      await finishConnection();
-                                    }),
+                              icon: Icons.search,
+                            )
+                          : const SizedBox.shrink();
+                    }
+                    return Column(
+                      children: [
+                        IslandSectionDivider(
+                          tr(context, 'Nearby radios'),
+                          count: results.length,
+                        ),
+                        for (final result in results)
+                          card(
+                            Semantics(
+                              container: true,
+                              child: ListTile(
+                                leading: const Icon(Icons.bluetooth_searching),
+                                title: Text(
+                                  result.advertisementData.advName.isEmpty
+                                      ? tr(context, "MioHere radio")
+                                      : result.advertisementData.advName,
+                                ),
+                                subtitle: Text(result.device.remoteId.str),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: busy
+                                    ? null
+                                    : () => run(() async {
+                                        await radio.connect(result.device);
+                                        await finishConnection();
+                                      }),
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          );
-        },
-      ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            );
+          },
+        ),
       IslandCollapse(
         title: tr(context, 'Bluetooth pairing help'),
         children: [
@@ -2009,36 +2026,40 @@ class _ShellState extends State<Shell> {
   });
 
   List<Widget> settings() => [
-    TextButton.icon(
-      onPressed: () => run(() async {
-        final testBody = tr(context, 'This is a test message notification.');
-        if (await messageNotifications.requestPermission(explicit: true)) {
-          await messageNotifications.show(
-            conversation: 'settings-test',
-            body: testBody,
-            unread: app.unreadChats + app.unreadPrivate + app.unreadBulletins,
-          );
-        } else {
-          showFeedback('Enable message notifications in your phone settings.');
-        }
-      }),
-      icon: const Icon(Icons.notifications_outlined),
-      label: const LText('Test message notification'),
-    ),
-    card(
-      ListTile(
-        leading: const Icon(Icons.notifications_active_outlined),
-        title: const LText('Message notifications'),
-        subtitle: const LText(
-          'Sound, vibration and banners are controlled by your phone notification settings.',
-        ),
-        trailing: const Icon(Icons.open_in_new),
-        onTap: () => run(() async {
-          await messageNotifications.requestPermission(explicit: true);
-          await messageNotifications.openSettings();
+    if (!app.isDemo)
+      TextButton.icon(
+        onPressed: () => run(() async {
+          final testBody = tr(context, 'This is a test message notification.');
+          if (await messageNotifications.requestPermission(explicit: true)) {
+            await messageNotifications.show(
+              conversation: 'settings-test',
+              body: testBody,
+              unread: app.unreadChats + app.unreadPrivate + app.unreadBulletins,
+            );
+          } else {
+            showFeedback(
+              'Enable message notifications in your phone settings.',
+            );
+          }
         }),
+        icon: const Icon(Icons.notifications_outlined),
+        label: const LText('Test message notification'),
       ),
-    ),
+    if (!app.isDemo)
+      card(
+        ListTile(
+          leading: const Icon(Icons.notifications_active_outlined),
+          title: const LText('Message notifications'),
+          subtitle: const LText(
+            'Sound, vibration and banners are controlled by your phone notification settings.',
+          ),
+          trailing: const Icon(Icons.open_in_new),
+          onTap: () => run(() async {
+            await messageNotifications.requestPermission(explicit: true);
+            await messageNotifications.openSettings();
+          }),
+        ),
+      ),
     card(
       ListTile(
         leading: const Icon(Icons.info_outline),
@@ -2089,22 +2110,23 @@ class _ShellState extends State<Shell> {
         }),
       ),
     ),
-    card(
-      ListTile(
-        leading: const Icon(Icons.key_outlined),
-        title: const LText('Device recovery credentials'),
-        subtitle: const LText(
-          'Export or import an encrypted device recovery file.',
-        ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) =>
-                RecoveryCredentialsPage(credentials: recoveryCredentials),
+    if (!app.isDemo)
+      card(
+        ListTile(
+          leading: const Icon(Icons.key_outlined),
+          title: const LText('Device recovery credentials'),
+          subtitle: const LText(
+            'Export or import an encrypted device recovery file.',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  RecoveryCredentialsPage(credentials: recoveryCredentials),
+            ),
           ),
         ),
       ),
-    ),
     intro(
       tr(context, "Radio & preferences"),
       tr(context, "Local preferences and radio settings."),
@@ -2153,7 +2175,7 @@ class _ShellState extends State<Shell> {
         ),
       ),
     ),
-    if (Platform.isAndroid)
+    if (Platform.isAndroid && !app.isDemo)
       card(
         ListTile(
           leading: const Icon(Icons.notifications_outlined),
@@ -2165,17 +2187,18 @@ class _ShellState extends State<Shell> {
           onTap: () => run(BackgroundRadioSession.openNotificationSettings),
         ),
       ),
-    card(
-      IslandSwitchTile(
-        title: const LText('Advanced mode'),
-        subtitle: const LText(
-          'Show mesh forwarding and diagnostics controls. Saved settings stay active when this is off.',
+    if (!app.isDemo)
+      card(
+        IslandSwitchTile(
+          title: const LText('Advanced mode'),
+          subtitle: const LText(
+            'Show mesh forwarding and diagnostics controls. Saved settings stay active when this is off.',
+          ),
+          value: app.advancedMode,
+          onChanged: busy ? null : changeAdvancedMode,
         ),
-        value: app.advancedMode,
-        onChanged: busy ? null : changeAdvancedMode,
       ),
-    ),
-    if (app.advancedMode)
+    if (app.advancedMode && !app.isDemo)
       card(
         ListTile(
           leading: const IslandIcon('Settings'),
@@ -2199,6 +2222,22 @@ class _ShellState extends State<Shell> {
             : (value) => run(() => app.toggleBulletinAlerts(value)),
       ),
     ),
+    if (!app.isDemo)
+      ListTile(
+        leading: const Icon(Icons.science_outlined),
+        title: const LText('Demo mode'),
+        subtitle: const LText(
+          'Explore with simulated messages. Your real data stays separate.',
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => run(() async {
+          await radio.disconnect();
+          if (!mounted) return;
+          await Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const DemoPage()));
+        }),
+      ),
     ListTile(
       leading: const Icon(Icons.privacy_tip_outlined),
       title: const LText('Privacy policy'),
@@ -2446,7 +2485,8 @@ class _ConversationState extends State<_Conversation>
                             name: localizedNode(context, entry.sender),
                             text: entry.text,
                             onLongPress:
-                                configuredContentReports.configured &&
+                                !app.isDemo &&
+                                    configuredContentReports.configured &&
                                     !entry.outgoing &&
                                     entry.phoneTime != null
                                 ? () => Navigator.push(
