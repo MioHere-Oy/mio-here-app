@@ -154,7 +154,11 @@ hashes and resolved versions accompany the generated JSON. The App selects iOS
 or Android native notices for the running platform.
 
 The manual `iOS store media` workflow drives actual English/Finnish UI on an
-iOS 26 simulator and uploads PNG files. Inspect every image before store use;
+iOS 26 simulator and uploads PNG files. Select `iphone-medium` for the required
+Dynamic Island medium display, `ipad` for the required 13-inch tablet display,
+or `iphone-large` for additional large-phone assets. The driver validates the
+native PNG dimensions and records the actual device and image manifest.
+Inspect every image before store use;
 retain the visible demo banner on simulated conversations. Do not substitute
 Android images for iPhone screenshots.
 

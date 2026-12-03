@@ -1,5 +1,16 @@
 name: iOS store media
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      device_profile:
+        description: Actual simulator display required for store media
+        required: true
+        default: iphone-medium
+        type: choice
+        options:
+          - iphone-medium
+          - iphone-large
+          - ipad
 permissions:
   contents: read
 jobs:
@@ -8,6 +19,7 @@ jobs:
     timeout-minutes: 50
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      MIOHERE_IOS_DEVICE_PROFILE: ${{ inputs.device_profile }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,17 +34,31 @@ jobs:
           xcodebuild -version
           flutter pub get --enforce-lockfile
       - run: bash scripts/install_ios_pods.sh
-      - name: Select iOS 26 iPhone
+      - name: Select required iOS 26 display
         run: |
           python3 - <<'PY'
           import json, os, subprocess
           devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '-j']))['devices']
-          candidates = [(runtime, d) for runtime, rows in devices.items() if '.iOS-26-' in runtime for d in rows if d['name'].startswith('iPhone') and d.get('isAvailable')]
+          profile = os.environ['MIOHERE_IOS_DEVICE_PROFILE']
+          medium = ['iPhone 17 Pro', 'iPhone 17', 'iPhone 16 Pro', 'iPhone 16', 'iPhone 15 Pro', 'iPhone 15', 'iPhone 14 Pro']
+          def suitable(name):
+              if profile == 'iphone-medium': return name in medium
+              if profile == 'iphone-large': return name.startswith('iPhone') and ('Pro Max' in name or name == 'iPhone Air')
+              if profile == 'ipad': return name.startswith('iPad') and ('13-inch' in name or '12.9-inch' in name)
+              raise SystemExit('Unknown required display profile: ' + profile)
+          def preferred(name):
+              if profile == 'iphone-medium': return len(medium) - medium.index(name)
+              if profile == 'iphone-large': return int(name == 'iPhone 17 Pro Max')
+              return int(name == 'iPad Pro 13-inch (M4)')
+          candidates = [(runtime, d) for runtime, rows in devices.items() if '.iOS-26-' in runtime for d in rows if suitable(d['name']) and d.get('isAvailable')]
           if not candidates:
-              raise SystemExit('No iOS 26 iPhone simulator is available')
-          candidates.sort(key=lambda item: (tuple(map(int, item[0].split('.iOS-')[-1].split('-'))), item[1]['name'] == 'iPhone 17 Pro Max', item[1]['name']), reverse=True)
+              raise SystemExit('No iOS 26 simulator matches required display: ' + profile)
+          candidates.sort(key=lambda item: (tuple(map(int, item[0].split('.iOS-')[-1].split('-'))), preferred(item[1]['name']), item[1]['name']), reverse=True)
           runtime, device = candidates[0]
           print('Capture device:', runtime, device['name'], device['udid'])
+          os.makedirs('ios-store-media', exist_ok=True)
+          with open('ios-store-media/device.json', 'w') as output:
+              json.dump({'profile': profile, 'runtime': runtime, 'name': device['name'], 'udid': device['udid']}, output)
           with open(os.environ['GITHUB_ENV'], 'a') as output:
               output.write('MIOHERE_IOS_SIMULATOR=' + device['udid'] + '\n')
           if device['state'] != 'Booted':
@@ -51,7 +77,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-store-media
+          name: ios-store-media-${{ inputs.device_profile }}
           path: |
             ios-store-media/
             ios-store-media.log
