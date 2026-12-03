@@ -555,7 +555,7 @@ class _ShellState extends State<Shell> {
                   ? tr(context, "Radio connected")
                   : tr(context, "Radio offline"),
               child:
-                  MediaQuery.sizeOf(context).width < 360 ||
+                  MediaQuery.sizeOf(context).width < 480 ||
                       MediaQuery.textScalerOf(context).scale(14) > 20
                   ? Semantics(
                       label: tr(
