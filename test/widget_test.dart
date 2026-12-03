@@ -19,6 +19,29 @@ import 'package:miohere_app/l10n/ui_strings.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() {
+  testWidgets('startup attempts the last saved radio once without pairing', (
+    tester,
+  ) async {
+    final radio = _TestRadio();
+    final store = _MemoryStore();
+    store.values['saved-radios'] =
+        '{"older":"Old radio","test-radio":"Recent radio"}';
+    store.values['last-radio-id'] = 'test-radio';
+    final app = MioHere(radio, store);
+    await app.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Shell(app: app, radio: radio),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(radio.startupConnections, ['test-radio']);
+    expect(radio.pairAgainCalls, 0);
+    await tester.pump();
+    expect(radio.startupConnections, hasLength(1));
+    await tester.pumpWidget(const SizedBox.shrink());
+    app.dispose();
+  });
   testWidgets(
     'one Tag entry opens its channel without broadcasting interests',
     (tester) async {
@@ -562,11 +585,8 @@ print(json.dumps(m.create(root,publisher,'Trail Club','',now-60,now+3600,'TEST-O
     );
     expect(app.chat[tagChannel('hiking')], isNull);
     await _tap(tester, find.byTooltip('Retry send'));
-    expect(
-      find.text('Node 6668…BD77'),
-      findsOneWidget,
-    );
-    expect(find.text('Sent to radio'), findsOneWidget);
+    expect(find.text('Node 6668…BD77'), findsOneWidget);
+    expect(find.byTooltip('Sent to radio'), findsOneWidget);
     expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
     expect(app.chat[tagChannel('hiking')]!.single.outgoing, isTrue);
   });
@@ -643,6 +663,13 @@ class _TestRadio extends Companion {
   Future<void> scan() async {}
   @override
   Future<void> reconnect(String id) async => active = true;
+  final startupConnections = <String>[];
+  @override
+  Future<void> reconnectSaved(String id) async {
+    startupConnections.add(id);
+    active = true;
+  }
+
   @override
   Future<void> pairAgain(String id) async {
     pairAgainCalls++;
@@ -685,7 +712,7 @@ class _TestRadio extends Companion {
 }
 
 class _MemoryStore implements LocalStore {
-  final values = <String, Object>{};
+  final values = <String, Object>{'messaging-rules-v1': 'accepted'};
   @override
   Future<String?> getString(String key) async => values[key] as String?;
   @override

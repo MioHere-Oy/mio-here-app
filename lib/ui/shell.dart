@@ -3,6 +3,8 @@ import '../platform/firmware_journal.dart';
 import 'usb_recovery_page.dart';
 import 'local_blacklist_page.dart';
 import 'content_report_page.dart';
+import 'messaging_rules.dart';
+import 'message_bubble.dart';
 import '../platform/content_report_server.dart';
 import 'recovery_credentials_page.dart';
 import 'device_details_sheet.dart';
@@ -71,6 +73,33 @@ class _ShellState extends State<Shell> {
   FirmwareJournal? firmwareJournal;
   PendingFirmware? pendingFirmware;
   late final Future<void> pendingLoaded;
+  bool startupConnecting = false;
+
+  Future<void> connectLastSavedRadio() async {
+    if (!mounted ||
+        app.online ||
+        busy ||
+        pendingFirmware != null ||
+        app.savedRadios.isEmpty) {
+      return;
+    }
+    final id = app.savedRadios.containsKey(app.lastRadioId)
+        ? app.lastRadioId!
+        : app.savedRadios.keys.last;
+    setState(() => startupConnecting = true);
+    try {
+      await run(() async {
+        await radio.reconnectSaved(id);
+        if (!mounted) {
+          await radio.disconnect();
+          return;
+        }
+        await finishConnection();
+      });
+    } finally {
+      if (mounted) setState(() => startupConnecting = false);
+    }
+  }
 
   Future<void> loadPendingFirmware() async {
     try {
@@ -94,6 +123,9 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     pendingLoaded = loadPendingFirmware();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(connectLastSavedRadio());
+    });
     alerts = app.alerts.listen((text) {
       if (mounted &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
@@ -706,13 +738,17 @@ class _ShellState extends State<Shell> {
         Icons.wifi_tethering_rounded,
         tr(
           context,
-          app.savedRadios.isEmpty
+          startupConnecting
+              ? 'Connecting to your saved radio…'
+              : app.savedRadios.isEmpty
               ? 'Connect your radio'
               : 'Reconnect your radio',
         ),
         tr(
           context,
-          app.savedRadios.isEmpty
+          startupConnecting
+              ? 'Trying your last used radio. Keep it powered on and nearby.'
+              : app.savedRadios.isEmpty
               ? 'Scan and select your radio. For a new pairing, press RST first, then confirm pairing on your phone if requested. No pairing code is needed.'
               : 'Select a saved radio, or scan for nearby radios.',
         ),
@@ -1086,7 +1122,13 @@ class _ShellState extends State<Shell> {
                           busy ||
                           (!app.discovering && app.selectedTags.isEmpty)
                       ? null
-                      : () => run(app.toggleDiscovery),
+                      : () => run(() async {
+                          if (!app.discovering &&
+                              !await ensureMessagingRules(context, app.store)) {
+                            return;
+                          }
+                          await app.toggleDiscovery();
+                        }),
                   icon: Icon(
                     app.discovering ? Icons.stop_circle_outlined : Icons.radar,
                   ),
@@ -1833,6 +1875,16 @@ class _ShellState extends State<Shell> {
   List<Widget> settings() => [
     card(
       ListTile(
+        leading: const Icon(Icons.rule_outlined),
+        title: const LText('Messaging rules'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => run(() async {
+          await ensureMessagingRules(context, app.store, review: true);
+        }),
+      ),
+    ),
+    card(
+      ListTile(
         leading: const Icon(Icons.key_outlined),
         title: const LText('Device recovery credentials'),
         subtitle: const LText(
@@ -2055,6 +2107,8 @@ class _ConversationState extends State<_Conversation>
       sendError = null;
     });
     try {
+      if (!await ensureMessagingRules(context, widget.app.store)) return;
+      if (!mounted) return;
       await widget.send!(text);
       if (mounted && composer.text.trim() == text) {
         composer.clear();
@@ -2165,126 +2219,69 @@ class _ConversationState extends State<_Conversation>
                         itemCount: entries.length,
                         itemBuilder: (context, index) {
                           final entry = entries[entries.length - index - 1];
-                          return Align(
-                            alignment: entry.outgoing
-                                ? Alignment.centerRight
-                                : Alignment.centerLeft,
-                            child: Container(
-                              constraints: BoxConstraints(
-                                maxWidth: MediaQuery.sizeOf(context).width < 600
-                                    ? (MediaQuery.sizeOf(context).width - 32) *
-                                          .84
-                                    : 470,
-                              ),
-                              margin: EdgeInsets.only(
-                                bottom: 14,
-                                left: entry.outgoing ? 24 : 0,
-                                right: entry.outgoing ? 0 : 24,
-                              ),
-                              padding: const EdgeInsets.fromLTRB(
-                                17,
-                                13,
-                                12,
-                                14,
-                              ),
-                              decoration: BoxDecoration(
-                                color: entry.outgoing
-                                    ? const Color(0xffd6eee6)
-                                    : const Color(0xfffffff9),
-                                borderRadius: BorderRadius.only(
-                                  topLeft: const Radius.circular(20),
-                                  topRight: const Radius.circular(20),
-                                  bottomLeft: Radius.circular(
-                                    entry.outgoing ? 20 : 5,
-                                  ),
-                                  bottomRight: Radius.circular(
-                                    entry.outgoing ? 5 : 20,
-                                  ),
-                                ),
-                                border: Border.all(
-                                  color: const Color(0xffd6dbcc),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Wrap(
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    spacing: 8,
-                                    children: [
-                                      NodeAvatar(
-                                        app: app,
+                          return MessageBubble(
+                            outgoing: entry.outgoing,
+                            avatar: NodeAvatar(
+                              app: app,
+                              node: entry.sender,
+                              sourceTag: widget.id.startsWith('#miohere-tag-')
+                                  ? widget.id.substring('#miohere-tag-'.length)
+                                  : null,
+                            ),
+                            name: localizedNode(context, entry.sender),
+                            text: entry.text,
+                            onLongPress:
+                                configuredContentReports.configured &&
+                                    !entry.outgoing &&
+                                    entry.phoneTime != null
+                                ? () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => ContentReportPage(
                                         node: entry.sender,
-                                        compact: true,
-                                        sourceTag:
-                                            widget.id.startsWith(
-                                              '#miohere-tag-',
-                                            )
-                                            ? widget.id.substring(
-                                                '#miohere-tag-'.length,
-                                              )
-                                            : null,
+                                        text: entry.text,
+                                        receivedAt: entry.phoneTime,
                                       ),
-                                      Text(
-                                        localizedNode(context, entry.sender),
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 12,
-                                          color: islandBody,
-                                        ),
+                                    ),
+                                  )
+                                : null,
+                            footer: Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (entry.phoneTime != null)
+                                  Tooltip(
+                                    message: formatPhoneTime(
+                                      context,
+                                      entry.phoneTime!,
+                                    ),
+                                    child: Text(
+                                      shortMessageTime(
+                                        context,
+                                        entry.phoneTime!,
                                       ),
-                                      if (configuredContentReports.configured &&
-                                          !entry.outgoing &&
-                                          entry.phoneTime != null)
-                                        TextButton.icon(
-                                          icon: const Icon(
-                                            Icons.flag_outlined,
-                                            size: 16,
-                                          ),
-                                          label: const LText('Report message'),
-                                          onPressed: () => Navigator.push(
-                                            context,
-                                            MaterialPageRoute<void>(
-                                              builder: (_) => ContentReportPage(
-                                                node: entry.sender,
-                                                text: entry.text,
-                                                receivedAt: entry.phoneTime,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    entry.text,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      height: 1.4,
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        color: islandBody,
+                                      ),
                                     ),
+                                  )
+                                else
+                                  const LText(
+                                    'Time unavailable · older history',
+                                    style: TextStyle(fontSize: 10),
                                   ),
-                                  const SizedBox(height: 10),
-                                  if (entry.outgoing)
-                                    const LText(
-                                      'Sent to radio',
-                                      style: TextStyle(fontSize: 11),
+                                if (entry.outgoing) ...[
+                                  const SizedBox(width: 5),
+                                  Tooltip(
+                                    message: tr(context, 'Sent to radio'),
+                                    child: const Icon(
+                                      Icons.done,
+                                      size: 13,
+                                      color: islandBody,
                                     ),
-                                  Text(
-                                    entry.phoneTime == null
-                                        ? tr(
-                                            context,
-                                            "Time unavailable · older history",
-                                          )
-                                        : formatPhoneTime(
-                                            context,
-                                            entry.phoneTime!,
-                                          ),
-                                    style: const TextStyle(fontSize: 11),
                                   ),
                                 ],
-                              ),
+                              ],
                             ),
                           );
                         },

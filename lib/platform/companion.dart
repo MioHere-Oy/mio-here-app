@@ -506,6 +506,16 @@ class Companion
 
   Future<void> reconnect(String id) => connect(BluetoothDevice.fromId(id));
 
+  Future<void> reconnectSaved(String id) async {
+    final device = BluetoothDevice.fromId(id);
+    if (Platform.isAndroid &&
+        await device.bondState.first.timeout(const Duration(seconds: 5)) !=
+            BluetoothBondState.bonded) {
+      throw StateError('Select the saved radio to reconnect or pair again.');
+    }
+    await connect(device);
+  }
+
   /// User explicitly requests re-pairing after pressing the radio's RST.
   /// Keep App history and saved radio metadata; remove only Android's stale bond.
   Future<void> pairAgain(String id) async {

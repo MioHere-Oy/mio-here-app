@@ -10,6 +10,8 @@ import 'island_components.dart';
 import 'local_blacklist_page.dart';
 import 'theme.dart';
 import 'content_report_page.dart';
+import 'messaging_rules.dart';
+import 'message_bubble.dart';
 import '../platform/content_report_server.dart';
 
 class NodeAvatar extends StatelessWidget {
@@ -461,6 +463,8 @@ class _PrivateConversationState extends State<PrivateConversationPage>
       error = null;
     });
     try {
+      if (!await ensureMessagingRules(context, widget.app.store)) return;
+      if (!mounted) return;
       await widget.app.sendPrivate(widget.conversation, text);
       if (mounted && composer.text.trim() == text) {
         composer.clear();
@@ -565,155 +569,119 @@ class _PrivateConversationState extends State<PrivateConversationPage>
                         itemCount: rows.length,
                         itemBuilder: (context, index) {
                           final message = rows[rows.length - index - 1];
-                          return Align(
-                            alignment: message.outgoing
-                                ? Alignment.centerRight
-                                : Alignment.centerLeft,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: MediaQuery.sizeOf(context).width < 600
-                                    ? (MediaQuery.sizeOf(context).width - 32) *
-                                          .84
-                                    : 470,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: message.outgoing
-                                        ? const Color(0xffd6eee6)
-                                        : const Color(0xfffffff9),
-                                    border: Border.all(
-                                      color: const Color(0xffd6dbcc),
-                                    ),
-                                    borderRadius: BorderRadius.only(
-                                      topLeft: const Radius.circular(20),
-                                      topRight: const Radius.circular(20),
-                                      bottomLeft: Radius.circular(
-                                        message.outgoing ? 20 : 5,
-                                      ),
-                                      bottomRight: Radius.circular(
-                                        message.outgoing ? 5 : 20,
+                          return MessageBubble(
+                            outgoing: message.outgoing,
+                            avatar: NodeAvatar(
+                              app: app,
+                              node: message.outgoing
+                                  ? hex(digestPrefix(app.radio.publicKey!, 8))
+                                  : c.peer,
+                              sourceTag: c.sourceTag,
+                            ),
+                            name: message.outgoing
+                                ? tr(context, 'Local radio')
+                                : localizedNode(context, c.peer),
+                            text: message.text,
+                            onLongPress:
+                                !message.outgoing &&
+                                    configuredContentReports.configured
+                                ? () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => ContentReportPage(
+                                        node: c.peer,
+                                        text: message.text,
+                                        receivedAt: message.phoneTime,
                                       ),
                                     ),
+                                  )
+                                : null,
+                            footer: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Tooltip(
+                                  message: formatPhoneTime(
+                                    context,
+                                    message.phoneTime,
                                   ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(14),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (!message.outgoing)
-                                          NodeAvatar(
-                                            app: app,
-                                            node: c.peer,
-                                            compact: true,
-                                            sourceTag: c.sourceTag,
-                                          ),
-                                        const SizedBox(height: 10),
-                                        SelectableText(
-                                          message.text,
-                                          style: const TextStyle(fontSize: 16),
-                                        ),
-                                        if (!message.outgoing &&
-                                            configuredContentReports.configured)
-                                          TextButton.icon(
-                                            onPressed: () => Navigator.push(
-                                              context,
-                                              MaterialPageRoute<void>(
-                                                builder: (_) =>
-                                                    ContentReportPage(
-                                                      node: c.peer,
-                                                      text: message.text,
-                                                      receivedAt:
-                                                          message.phoneTime,
-                                                    ),
-                                              ),
-                                            ),
-                                            icon: const Icon(
-                                              Icons.flag_outlined,
-                                            ),
-                                            label: const LText(
-                                              'Report message',
-                                            ),
-                                          ),
-                                        Text(
-                                          formatPhoneTime(
-                                            context,
-                                            message.phoneTime,
-                                          ),
-                                          style: const TextStyle(fontSize: 11),
-                                        ),
-                                        if (message.outgoing) ...[
-                                          const SizedBox(height: 8),
-                                          Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                statusIcon(message.delivery),
-                                                size: 18,
-                                                color: switch (message
-                                                    .delivery) {
-                                                  DirectDelivery.delivered =>
-                                                    const Color(0xff257c66),
-                                                  DirectDelivery.unconfirmed =>
-                                                    const Color(0xff916516),
-                                                  DirectDelivery.failed =>
-                                                    Theme.of(
-                                                      context,
-                                                    ).colorScheme.error,
-                                                  _ => islandBody,
-                                                },
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Flexible(
-                                                child: LText(
-                                                  status(message.delivery),
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          if ([
-                                            DirectDelivery.unconfirmed,
-                                            DirectDelivery.failed,
-                                          ].contains(message.delivery))
-                                            TextButton.icon(
-                                              onPressed: enabled
-                                                  ? () async {
-                                                      try {
-                                                        await app.retryPrivate(
-                                                          c,
-                                                          message,
-                                                        );
-                                                      } catch (e) {
-                                                        if (context.mounted) {
-                                                          islandNotify(
-                                                            context,
-                                                            tr(
-                                                              context,
-                                                              userError(e),
-                                                            ),
-                                                          );
-                                                        }
-                                                      }
-                                                    }
-                                                  : null,
-                                              icon: const Icon(Icons.refresh),
-                                              label: const LText('Retry'),
-                                            ),
-                                        ],
-                                      ],
+                                  child: Text(
+                                    shortMessageTime(
+                                      context,
+                                      message.phoneTime,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: islandBody,
                                     ),
                                   ),
                                 ),
-                              ),
+                                if (message.outgoing) ...[
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        statusIcon(message.delivery),
+                                        size: 18,
+                                        color: switch (message.delivery) {
+                                          DirectDelivery.delivered =>
+                                            const Color(0xff257c66),
+                                          DirectDelivery.unconfirmed =>
+                                            const Color(0xff916516),
+                                          DirectDelivery.failed => Theme.of(
+                                            context,
+                                          ).colorScheme.error,
+                                          _ => islandBody,
+                                        },
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: LText(
+                                          status(message.delivery),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if ([
+                                    DirectDelivery.unconfirmed,
+                                    DirectDelivery.failed,
+                                  ].contains(message.delivery))
+                                    TextButton.icon(
+                                      onPressed: enabled
+                                          ? () async {
+                                              try {
+                                                if (!await ensureMessagingRules(
+                                                  context,
+                                                  app.store,
+                                                )) {
+                                                  return;
+                                                }
+                                                await app.retryPrivate(
+                                                  c,
+                                                  message,
+                                                );
+                                              } catch (e) {
+                                                if (context.mounted) {
+                                                  islandNotify(
+                                                    context,
+                                                    tr(context, userError(e)),
+                                                  );
+                                                }
+                                              }
+                                            }
+                                          : null,
+                                      icon: const Icon(Icons.refresh),
+                                      label: const LText('Retry'),
+                                    ),
+                                ],
+                              ],
                             ),
                           );
                         },

@@ -16,6 +16,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     radio = DirectTestRadio();
     app = MioHere(radio, DirectTestStore());
+    await app.store.setString('messaging-rules-v1', 'accepted');
     app.joined.add('hiking');
     await app.setupRadio();
     await app.rememberNode(radio.peer, 'hiking', key: hex(radio.peerKey));

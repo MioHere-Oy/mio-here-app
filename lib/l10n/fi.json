@@ -649,5 +649,13 @@
   "Handled by: {0}": "Käsittelijä: {0}",
   "Reports are kept for up to {0} days. An administrator may delete them sooner.": "Ilmoituksia säilytetään enintään {0} päivää. Ylläpitäjä voi poistaa ne aikaisemmin.",
   "Report privacy policy": "Ilmoitusten tietosuojakäytäntö",
-  "Sent to radio": "Lähetetty radiolle"
+  "Sent to radio": "Lähetetty radiolle",
+  "Messaging rules": "Viestintäsäännöt",
+  "Tag channels are public. Share only information you are comfortable sharing with other listeners.": "Tag-kanavat ovat julkisia. Jaa vain tietoja, jotka haluat jakaa muiden kuuntelijoiden kanssa.",
+  "Do not send harassment, hate speech, threats, sexual exploitation, illegal content or spam. Do not share another person’s private information without permission.": "Älä lähetä häirintää, vihapuhetta, uhkauksia, seksuaalista hyväksikäyttöä, laitonta sisältöä tai roskapostia. Älä jaa toisen henkilön yksityisiä tietoja ilman lupaa.",
+  "You can ignore a sender in node details. Where reporting is available, review the selected content before submitting a report.": "Voit ohittaa lähettäjän solmun tiedoissa. Jos ilmoituspalvelu on käytettävissä, tarkista valittu sisältö ennen ilmoituksen lähettämistä.",
+  "Not now": "Ei nyt",
+  "Accept messaging rules": "Hyväksy viestintäsäännöt",
+  "Connecting to your saved radio…": "Yhdistetään tallennettuun radioon…",
+  "Trying your last used radio. Keep it powered on and nearby.": "Yritetään yhdistää viimeksi käytettyyn radioon. Pidä se päällä ja lähellä."
 }

@@ -99,6 +99,7 @@ class MioHere extends ChangeNotifier {
   final trusted = <String, Institution>{};
   final followed = <String>{};
   final savedRadios = <String, String>{};
+  String? lastRadioId;
   final chat = <String, List<ChatEntry>>{};
   final bulletins = <Bulletin>[];
   final feedCategories = <String, String>{};
@@ -177,6 +178,7 @@ class MioHere extends ChangeNotifier {
     if (radios != null) {
       savedRadios.addAll(Map<String, String>.from(jsonDecode(radios) as Map));
     }
+    lastRadioId = await store.getString('last-radio-id');
     alertOnBulletin = (await store.getInt('bulletin-alerts') ?? 0) == 1;
     final institutions = await store.getString('trusted');
     if (institutions != null) {
@@ -276,12 +278,18 @@ class MioHere extends ChangeNotifier {
   Future<void> rememberRadio(String id, String name) async {
     savedRadios[id] = name;
     await store.setString('saved-radios', jsonEncode(savedRadios));
+    await store.setString('last-radio-id', id);
+    lastRadioId = id;
     notifyListeners();
   }
 
   Future<void> forgetRadio(String id) async {
     savedRadios.remove(id);
     await store.setString('saved-radios', jsonEncode(savedRadios));
+    if (lastRadioId == id) {
+      lastRadioId = null;
+      await store.setString('last-radio-id', '');
+    }
     notifyListeners();
   }
 
