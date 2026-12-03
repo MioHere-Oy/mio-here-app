@@ -78,8 +78,6 @@ via `-p:CenterRoot=...`; it is not an implicit normal-build dependency.
 Keep OSM attribution, ODbL and source timestamps with generated data. Do not add
 private GPS traces, map-server credentials or internal source directories.
 
-## Android signing
-
 ## Deployed-service acceptance
 
 After public DNS and trusted TLS are ready, set `MIOHERE_SERVICE_CONFIG_FILE` to
