@@ -18,6 +18,7 @@ import '../protocol/issuance.dart';
 import '../protocol/business_settings.dart';
 import '../protocol/recovery.dart';
 import '../protocol/direct.dart';
+import '../protocol/node_route.dart';
 import 'package:cryptography/cryptography.dart';
 
 // Nordic UART UUIDs and Companion frame layouts adapted from MeshCore Open.
@@ -64,7 +65,18 @@ class Companion
         FirmwareRadio,
         HeatmapRadio,
         ForegroundRadio,
-        DirectRadio {
+        DirectRadio,
+        NodeRouteRadio,
+        NodeAvatarRadio {
+  @override
+  bool get supportsNodeAvatars {
+    final version = RegExp(
+      r'^MioHere-(\d+)\.(\d+)\.(\d+)$',
+    ).firstMatch(firmware);
+    return version != null &&
+        (int.parse(version[1]!) > 0 || int.parse(version[2]!) >= 11);
+  }
+
   @override
   bool get supportsDirect {
     final m = RegExp(r'^MioHere-(\d+)\.(\d+)\.(\d+)$').firstMatch(firmware);
@@ -505,6 +517,20 @@ class Companion
   );
 
   Future<void> reconnect(String id) => connect(BluetoothDevice.fromId(id));
+
+  @override
+  Future<int?> readOutboundRelays(String publicKey) => _serial(() async {
+    if (!businessReady) {
+      throw StateError('Connect your radio to read route information');
+    }
+    try {
+      final frame = await _request([30, ...fromHex(publicKey, 32)], {3});
+      return decodeOutboundRelays(frame, publicKey);
+    } on _Rejected catch (error) {
+      if (error.code == 2) return null;
+      rethrow;
+    }
+  });
 
   Future<void> reconnectSaved(String id) async {
     final device = BluetoothDevice.fromId(id);

@@ -7,12 +7,20 @@ class NodeProfile {
   final String id;
   String? publicKey;
   int lastSeen;
+  int avatarId = 0;
+  int? outboundRelays;
+  String? routeOwner;
+  int routeObservedAt = 0;
   final tags = <String>{};
   final memoTags = <String>[];
   Map<String, Object?> toJson() => {
     'id': id,
     'key': publicKey,
     'seen': lastSeen,
+    'avatar': avatarId,
+    'outbound_relays': outboundRelays,
+    'route_owner': routeOwner,
+    'route_observed': routeObservedAt,
     'tags': tags.toList(),
     'memos': memoTags,
   };
@@ -67,6 +75,41 @@ class DirectConversation {
 }
 
 extension PrivateMessages on MioHere {
+  Future<void> refreshNodeRoute(String node) async {
+    final profile = nodeProfiles[node];
+    final owner = privateOwner;
+    if (!online || profile?.publicKey == null || radio is! NodeRouteRadio) {
+      return;
+    }
+    final relays = await (radio as NodeRouteRadio).readOutboundRelays(
+      profile!.publicKey!,
+    );
+    if (owner == null || privateOwner != owner) return;
+    profile.outboundRelays = relays;
+    profile.routeOwner = owner;
+    profile.routeObservedAt = DateTime.now().millisecondsSinceEpoch;
+    await savePrivateState();
+    notifyGroupState();
+  }
+
+  int nodeAvatarId(String node) =>
+      privateOwner != null &&
+          hex(digestPrefix(fromHex(privateOwner!, 32), 8)) == node
+      ? avatarId
+      : nodeProfiles[node]?.avatarId ?? 0;
+
+  Future<void> setNodeAvatar(int value) async {
+    if (!validNodeAvatar(value)) {
+      throw const FormatException('Invalid emoji avatar');
+    }
+    await store.setInt('node-avatar', value);
+    avatarId = value;
+    notifyGroupState();
+    if (privateMessagingReady && discovering) {
+      await announceNodeIdentity(selectedTags.toList());
+    }
+  }
+
   Future<void> syncPrivateContacts() async {
     if (!privateMessagingReady) return;
     for (final contact in await radio.contacts()) {
@@ -208,6 +251,12 @@ extension PrivateMessages on MioHere {
       }
       nodeProfiles[id] =
           NodeProfile(id, publicKey: key, lastSeen: p['seen'] as int)
+            ..avatarId = validNodeAvatar(p['avatar'] as int? ?? 0)
+                ? p['avatar'] as int? ?? 0
+                : 0
+            ..outboundRelays = p['outbound_relays'] as int?
+            ..routeOwner = p['route_owner'] as String?
+            ..routeObservedAt = p['route_observed'] as int? ?? 0
             ..tags.addAll((p['tags'] as List).cast<String>())
             ..memoTags.addAll((p['memos'] as List).cast<String>());
     }
@@ -333,6 +382,8 @@ extension PrivateMessages on MioHere {
 
   Future<void> announceNodeIdentity(List<String> tags) async {
     if (!privateMessagingReady || tags.isEmpty) return;
+    // Keep the old radio connectable for OTA without emitting an unsupported frame.
+    if (radio is NodeAvatarRadio && !(radio as NodeAvatarRadio).supportsNodeAvatars) return;
     final identity = await _next();
     await radio.sendGroup(
       await _channel(discoveryChannel),
@@ -341,6 +392,7 @@ extension PrivateMessages on MioHere {
         identity.sequence,
         radio.publicKey!,
         tags,
+        avatarId: avatarId,
       ).encode(),
     );
   }
@@ -356,6 +408,7 @@ extension PrivateMessages on MioHere {
     if (tags.isEmpty) return;
     for (final tag in tags) {
       await rememberNode(packet.sender, tag, key: hex(packet.publicKey));
+      nodeProfiles[packet.sender]!.avatarId = packet.avatarId;
       await observeMember(
         tag,
         packet.sender,
@@ -363,6 +416,7 @@ extension PrivateMessages on MioHere {
         DateTime.now().millisecondsSinceEpoch,
       );
     }
+    await savePrivateState();
     if (!ignoredNodes.containsKey(packet.sender) && privateMessagingReady) {
       await directRadio!.registerDirectPeer(hex(packet.publicKey));
     }

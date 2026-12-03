@@ -86,7 +86,21 @@ void main() {
         await tester.ensureVisible(avatar);
         await tester.tap(avatar);
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Ignore sender'));
+        await tester.scrollUntilVisible(
+          find.text('Ignore sender'),
+          180,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView).first,
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await Scrollable.ensureVisible(
+          tester.element(find.text('Ignore sender')),
+          alignment: .5,
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Ignore sender'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Ignore node'));

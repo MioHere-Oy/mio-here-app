@@ -19,6 +19,50 @@ import 'package:miohere_app/l10n/ui_strings.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() {
+  testWidgets('settings show the chosen avatar immediately and after reload', (
+    tester,
+  ) async {
+    final store = _MemoryStore(), radio = _TestRadio();
+    final app = await _open(tester, radio, store);
+    await _tab(tester, 4);
+    expect(find.byKey(const ValueKey('settings-avatar-0')), findsOneWidget);
+    await app.setNodeAvatar(600);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('settings-avatar-600')), findsOneWidget);
+    final restored = MioHere(radio, store);
+    await restored.load();
+    expect(restored.avatarId, 600);
+    restored.dispose();
+  });
+  testWidgets(
+    'feeds load the configured directory automatically and expose no URL form',
+    (tester) async {
+      var calls = 0;
+      final store = _MemoryStore();
+      await _open(
+        tester,
+        _TestRadio(),
+        store,
+        directoryUrl: 'https://example.invalid/directory/catalog.json',
+        directoryFetcher: (url) async {
+          calls++;
+          return '{"type":"miohere.subscription-directory","version":1,"packages":[],"categories":{}}';
+        },
+      );
+      expect(calls, 0);
+      await _tab(tester, 3);
+      expect(calls, 1);
+      expect(find.text('Open online directory'), findsNothing);
+      expect(find.text('HTTPS directory URL'), findsNothing);
+      final cached =
+          jsonDecode((await store.getString('institution-directory-cache'))!)
+              as Map;
+      expect(cached['url'], 'https://example.invalid/directory/catalog.json');
+      await _tab(tester, 4);
+      await _tab(tester, 3);
+      expect(calls, 1);
+    },
+  );
   testWidgets('startup attempts the last saved radio once without pairing', (
     tester,
   ) async {
@@ -496,6 +540,8 @@ void main() {
     final radio = _TestRadio();
     final app = await _open(tester, radio, store);
     await _tab(tester, 3);
+    expect(find.text('Add subscriptions'), findsNothing);
+    await _tap(tester, find.byTooltip('Add subscriptions'));
     await _tap(tester, find.text('Paste subscription material'));
     await tester.enterText(find.byType(TextFormField), '{bad json');
     await _tap(tester, find.text('Review'));
@@ -600,8 +646,10 @@ class _EmptyStore implements LocalStore {
 Future<MioHere> _open(
   WidgetTester tester,
   _TestRadio radio,
-  LocalStore store,
-) async {
+  LocalStore store, {
+  String? directoryUrl,
+  Future<String> Function(String)? directoryFetcher,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(390, 1050);
   addTearDown(tester.view.resetPhysicalSize);
@@ -610,7 +658,12 @@ Future<MioHere> _open(
   addTearDown(app.dispose);
   await tester.pumpWidget(
     MaterialApp(
-      home: Shell(app: app, radio: radio),
+      home: Shell(
+        app: app,
+        radio: radio,
+        directoryUrl: directoryUrl,
+        directoryFetcher: directoryFetcher,
+      ),
     ),
   );
   return app;
@@ -618,7 +671,16 @@ Future<MioHere> _open(
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(finder, 180);
+    await tester.scrollUntilVisible(
+      finder,
+      180,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
   }
   await tester.ensureVisible(finder);
   await tester.tap(finder);

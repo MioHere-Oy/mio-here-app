@@ -22,3 +22,10 @@ Android inventory with `scripts/legal_inventory.gradle` and
 Map/database terms remain separate from reader code. No private GPS history is
 included. MioHere branding identifies this project; forks must not claim official
 endorsement. Native iOS binary dependency acceptance is separate from Android's inventory.
+
+The emoji avatar catalog derives from Unicode Emoji 17.0 `emoji-test.txt` and
+CLDR 47 Finnish annotations. It selects fully qualified sequences introduced by
+Emoji 14.0 or earlier, without skin-tone duplicates. Unicode data is covered by
+the Unicode License v3 in `assets/legal/Unicode-3.0.txt`; copyright Unicode, Inc.
+Pinned input hashes and the append-only initial IDs are recorded in
+`scripts/build_node_avatars.py`. Glyph artwork is supplied by the device font.

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import '../domain/mesh.dart';
+import '../domain/node_avatar.dart';
 
 Uint8List digestPrefix(List<int> data, int length) =>
     Uint8List.fromList(sha256.convert(data).bytes.take(length).toList());
@@ -59,12 +60,16 @@ sealed class TagPacket {
     final sender = hex(data.sublist(4, 12));
     final seq = read32(data, 12);
     try {
-      if (hasHeader(data, 6) && data.length >= 49) {
+      if (hasHeader(data, 6) && data.length >= 51) {
         final key = data.sublist(16, 48);
-        if (hex(digestPrefix(key, 8)) != sender || data[48] > 4) return null;
-        var offset = 49;
+        if (hex(digestPrefix(key, 8)) != sender ||
+            !validNodeAvatar(data[48] | (data[49] << 8)) ||
+            data[50] > 4) {
+          return null;
+        }
+        var offset = 51;
         final tags = <String>[];
-        for (var i = 0; i < data[48]; i++) {
+        for (var i = 0; i < data[50]; i++) {
           if (offset >= data.length) return null;
           final length = data[offset++];
           if (length < 1 || offset + length > data.length) return null;
@@ -77,7 +82,13 @@ sealed class TagPacket {
           tags.add(tag);
         }
         return offset == data.length
-            ? NodeIdentity(sender, seq, key, tags)
+            ? NodeIdentity(
+                sender,
+                seq,
+                key,
+                tags,
+                avatarId: data[48] | (data[49] << 8),
+              )
             : null;
       }
       if (hasHeader(data, 5)) {
@@ -192,13 +203,21 @@ final class Interest extends TagPacket {
 }
 
 final class NodeIdentity extends TagPacket {
-  const NodeIdentity(super.sender, super.sequence, this.publicKey, this.tags);
+  const NodeIdentity(
+    super.sender,
+    super.sequence,
+    this.publicKey,
+    this.tags, {
+    this.avatarId = 0,
+  });
   final Uint8List publicKey;
   final List<String> tags;
+  final int avatarId;
   @override
   Uint8List encode() {
     final sorted = tags.toSet().toList()..sort();
-    if (publicKey.length != 32 ||
+    if (!validNodeAvatar(avatarId) ||
+        publicKey.length != 32 ||
         hex(digestPrefix(publicKey, 8)) != sender ||
         sorted.length > 4 ||
         !sorted.every(isTag)) {
@@ -207,6 +226,8 @@ final class NodeIdentity extends TagPacket {
     return Uint8List.fromList([
       ...header(6),
       ...publicKey,
+      avatarId & 255,
+      avatarId >> 8,
       sorted.length,
       for (final tag in sorted) ...[tag.length, ...ascii.encode(tag)],
     ]);

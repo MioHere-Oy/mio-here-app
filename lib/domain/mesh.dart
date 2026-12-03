@@ -47,6 +47,14 @@ abstract interface class DirectRadio {
   });
 }
 
+abstract interface class NodeRouteRadio {
+  Future<int?> readOutboundRelays(String publicKey);
+}
+
+abstract interface class NodeAvatarRadio {
+  bool get supportsNodeAvatars;
+}
+
 abstract interface class MeshRadio {
   Uint8List? get publicKey;
   Stream<GroupData> get groups;

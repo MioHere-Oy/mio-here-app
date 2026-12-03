@@ -33,3 +33,22 @@ details and remain independent of internet reporting. Report actions are hidden
 unless a service URL is configured. Submission requires valid service policy
 metadata; unconfigured or unavailable services cannot produce a success receipt.
 This client plumbing does not establish a deployed moderation operation.
+
+App 0.16.0 uses the fixed emoji avatar catalog with firmware 0.11.0. Local node
+identity kind 6 carries a little-endian uint16 avatar ID after the 32-byte key;
+the tag count follows it. Firmware encrypts this ID with the key and opaque Tag
+tokens. The catalog includes 1,849 emoji plus the default entry, with English
+and Finnish search data and append-only IDs. Older firmware remains connectable
+for OTA, but the App does not emit the new identity record to it.
+
+Node details read the radio's learned outbound contact path. The encoded path
+byte separates hash width from relay count; unknown is not reported as zero.
+Cached observations are scoped to the local radio key and time checked. They
+do not claim the route taken by every received packet or a physical distance.
+
+The Feeds page automatically fetches the configured institution directory on its
+first visit and offers refresh. A validated cache is bound to the exact source
+URL. Network failure retains available cached results and local subscriptions.
+The top add menu handles explicit local imports; it does not expose server URLs
+as a normal user task. Nearby wording describes the radio use case, not a GPS
+filter applied to the server directory.

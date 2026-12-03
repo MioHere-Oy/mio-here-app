@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../application/miohere.dart';
 import '../application/user_error.dart';
 import '../domain/mesh.dart';
@@ -12,6 +13,8 @@ import 'theme.dart';
 import 'content_report_page.dart';
 import 'messaging_rules.dart';
 import 'message_bubble.dart';
+import '../domain/node_avatar.dart';
+import 'node_avatar_picker.dart';
 import '../platform/content_report_server.dart';
 
 class NodeAvatar extends StatelessWidget {
@@ -54,10 +57,19 @@ class NodeAvatar extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Text(
-                node.length >= 4 ? node.substring(0, 4).toUpperCase() : '·',
+                validNodeAvatar(app.nodeAvatarId(node)) &&
+                        app.nodeAvatarId(node) != 0
+                    ? nodeAvatars[app.nodeAvatarId(node)]
+                    : node.length >= 4
+                    ? node.substring(0, 4).toUpperCase()
+                    : '·',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: compact ? 10 : 12,
+                  fontSize: app.nodeAvatarId(node) != 0
+                      ? (compact ? 22 : 28)
+                      : compact
+                      ? 10
+                      : 12,
                 ),
               ),
             ),
@@ -115,9 +127,45 @@ class ChannelNodesPage extends StatelessWidget {
   );
 }
 
-class NodeDetailsPage extends StatelessWidget {
+class NodeDetailsPage extends StatefulWidget {
   const NodeDetailsPage({
     super.key,
+    required this.app,
+    required this.node,
+    this.sourceTag,
+  });
+  final MioHere app;
+  final String node;
+  final String? sourceTag;
+  @override
+  State<NodeDetailsPage> createState() => _NodeDetailsPageState();
+}
+
+class _NodeDetailsPageState extends State<NodeDetailsPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(
+          widget.app
+              .refreshNodeRoute(widget.node)
+              .catchError(widget.app.report),
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => _NodeDetailsBody(
+    app: widget.app,
+    node: widget.node,
+    sourceTag: widget.sourceTag,
+  );
+}
+
+class _NodeDetailsBody extends StatelessWidget {
+  const _NodeDetailsBody({
     required this.app,
     required this.node,
     this.sourceTag,
@@ -184,6 +232,11 @@ class NodeDetailsPage extends StatelessWidget {
             app.radio.publicKey != null &&
             hex(digestPrefix(app.radio.publicKey!, 8)) == node;
         final ignored = app.ignoredNodes.containsKey(node);
+        final publicKey = own ? hex(app.radio.publicKey!) : profile?.publicKey;
+        final routeMatchesRadio =
+            profile?.routeOwner != null &&
+            profile!.routeOwner == app.privateOwner;
+        final relays = routeMatchesRadio ? profile.outboundRelays : null;
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
@@ -194,14 +247,20 @@ class NodeDetailsPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      nodeLabel(node),
+                      localizedNode(context, node),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     if (own) const LText('Your radio'),
+                    const SizedBox(height: 12),
+                    const LText('Full Node ID'),
+                    SelectableText(node),
                     if (sourceTag != null)
                       LText('From #{0}', args: [sourceTag!]),
                     if (profile != null && profile.lastSeen > 0)
-                      Text(formatPhoneTime(context, profile.lastSeen)),
+                      LText(
+                        'Last heard: {0}',
+                        args: [formatPhoneTime(context, profile.lastSeen)],
+                      ),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
@@ -214,11 +273,71 @@ class NodeDetailsPage extends StatelessWidget {
                 ),
               ),
             ),
+            if (!own)
+              IslandCard(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const LText(
+                        'Known sending route',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      LText(
+                        relays == null
+                            ? 'Route not yet known'
+                            : relays == 0
+                            ? 'No relay nodes in the saved route'
+                            : '{0} relay nodes',
+                        args: [relays],
+                      ),
+                      const LText(
+                        'Read from your radio. This is a learned outbound route, not the hop count of every received message or a distance.',
+                      ),
+                      if (routeMatchesRadio && profile.routeObservedAt > 0)
+                        LText(
+                          'Checked: {0}',
+                          args: [
+                            formatPhoneTime(context, profile.routeObservedAt),
+                          ],
+                        ),
+                      TextButton.icon(
+                        onPressed:
+                            !app.online ||
+                                publicKey == null ||
+                                app.radio is! NodeRouteRadio
+                            ? null
+                            : () async {
+                                try {
+                                  await app.refreshNodeRoute(node);
+                                } catch (error) {
+                                  if (context.mounted) {
+                                    islandNotify(
+                                      context,
+                                      tr(context, userError(error)),
+                                    );
+                                  }
+                                }
+                              },
+                        icon: const Icon(Icons.refresh),
+                        label: const LText('Refresh route'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             if (!own && profile != null)
               TextButton.icon(
                 onPressed: () => editMemos(context),
                 icon: const Icon(Icons.label_outline),
                 label: const LText('Edit memo tags'),
+              ),
+            if (own)
+              TextButton.icon(
+                onPressed: () => chooseNodeAvatar(context, app),
+                icon: const Icon(Icons.emoji_emotions_outlined),
+                label: const LText('Emoji avatar'),
               ),
             if (!own) ...[
               if (profile?.publicKey == null)
@@ -288,15 +407,32 @@ class NodeDetailsPage extends StatelessWidget {
                   label: const LText('Report node'),
                 ),
             ],
-            if (profile?.publicKey != null)
-              ExpansionTile(
-                title: const LText('Technical details'),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: SelectableText(profile!.publicKey!),
+            if (publicKey != null)
+              IslandCard(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const LText(
+                        'Node public key',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      const LText(
+                        'Identifies this node and is used for encrypted private messages. This is public information, not a private key.',
+                      ),
+                      const SizedBox(height: 12),
+                      SelectableText(publicKey),
+                      TextButton.icon(
+                        onPressed: () =>
+                            Clipboard.setData(ClipboardData(text: publicKey)),
+                        icon: const Icon(Icons.copy),
+                        label: const LText('Copy public key'),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
           ],
         );
@@ -574,7 +710,7 @@ class _PrivateConversationState extends State<PrivateConversationPage>
                             avatar: NodeAvatar(
                               app: app,
                               node: message.outgoing
-                                  ? hex(digestPrefix(app.radio.publicKey!, 8))
+                                  ? hex(digestPrefix(fromHex(c.owner, 32), 8))
                                   : c.peer,
                               sourceTag: c.sourceTag,
                             ),

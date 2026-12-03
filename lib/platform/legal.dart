@@ -18,6 +18,8 @@ void registerBundledLicenses() {
       'OpenStreetMap data — attribution': 'assets/maps/NOTICE.txt',
       'OpenStreetMap data — ODbL 1.0': 'assets/legal/ODbL-1.0.txt',
       'SQLite native engine': 'assets/legal/SQLite.txt',
+      'Unicode Emoji and CLDR data — Unicode License v3':
+          'assets/legal/Unicode-3.0.txt',
     }.entries) {
       yield LicenseEntryWithLineBreaks([
         entry.key,

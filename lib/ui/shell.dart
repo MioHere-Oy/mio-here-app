@@ -5,6 +5,7 @@ import 'local_blacklist_page.dart';
 import 'content_report_page.dart';
 import 'messaging_rules.dart';
 import 'message_bubble.dart';
+import 'node_avatar_picker.dart';
 import '../platform/content_report_server.dart';
 import 'recovery_credentials_page.dart';
 import 'device_details_sheet.dart';
@@ -23,11 +24,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../application/miohere.dart';
 import '../application/firmware_update.dart';
 import '../domain/mesh.dart';
+import '../domain/node_avatar.dart';
 import '../platform/companion.dart';
 import '../platform/background_radio_session.dart';
 import '../platform/directory.dart';
@@ -46,9 +49,17 @@ import '../platform/legal.dart';
 import 'package:latlong2/latlong.dart';
 
 class Shell extends StatefulWidget {
-  const Shell({super.key, required this.app, required this.radio});
+  const Shell({
+    super.key,
+    required this.app,
+    required this.radio,
+    this.directoryUrl,
+    this.directoryFetcher,
+  });
   final MioHere app;
   final Companion radio;
+  final String? directoryUrl;
+  final Future<String> Function(String)? directoryFetcher;
 
   @override
   State<Shell> createState() => _ShellState();
@@ -64,6 +75,65 @@ class _ShellState extends State<Shell> {
   bool scanStarted = false;
   List<Institution> candidates = [];
   String directorySource = '';
+  bool directoryLoaded = false;
+  bool directoryLoading = false;
+  bool directoryUnavailable = false;
+
+  Future<void> loadInstitutionDirectory() async {
+    if (directoryLoading) return;
+    final url =
+        widget.directoryUrl ??
+        const String.fromEnvironment('MIOHERE_DIRECTORY_URL');
+    if (url.isEmpty) return;
+    setState(() {
+      directoryLoading = true;
+      directoryUnavailable = false;
+      directoryLoaded = true;
+    });
+    try {
+      if (directorySource.isEmpty) {
+        final cached = await app.store.getString('institution-directory-cache');
+        if (cached != null) {
+          try {
+            final cache = jsonDecode(cached) as Map;
+            if (cache['url'] != url || cache['source'] is! String) {
+              throw const FormatException('Directory cache origin mismatch');
+            }
+            final entries = await Institution.importMaterial(
+              cache['source'] as String,
+            );
+            if (mounted) {
+              setState(() {
+                candidates = entries;
+                directorySource = url;
+              });
+            }
+          } catch (_) {
+            /* Invalid or expired cache is never displayed. */
+          }
+        }
+      }
+      final source = await (widget.directoryFetcher ?? fetchDirectory)(url);
+      final entries = await Institution.importMaterial(source);
+      await app.importFeedCategories(source, entries);
+      await app.refreshKnownInstitutions(entries);
+      await app.store.setString(
+        'institution-directory-cache',
+        jsonEncode({'url': url, 'source': source}),
+      );
+      if (mounted) {
+        setState(() {
+          candidates = entries;
+          directorySource = url;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => directoryUnavailable = true);
+    } finally {
+      if (mounted) setState(() => directoryLoading = false);
+    }
+  }
+
   final feedSearch = TextEditingController();
   FeedScope feedScope = FeedScope.all;
   String? feedCategory;
@@ -74,6 +144,7 @@ class _ShellState extends State<Shell> {
   PendingFirmware? pendingFirmware;
   late final Future<void> pendingLoaded;
   bool startupConnecting = false;
+  late final appVersionInfo = PackageInfo.fromPlatform();
 
   Future<void> connectLastSavedRadio() async {
     if (!mounted ||
@@ -560,6 +631,29 @@ class _ShellState extends State<Shell> {
           ),
         ),
         actions: [
+          if (section == 3)
+            PopupMenuButton<String>(
+              tooltip: tr(context, 'Add subscriptions'),
+              icon: const Icon(Icons.add),
+              enabled: !busy,
+              onSelected: (choice) {
+                if (choice == 'paste') {
+                  unawaited(pasteSubscription());
+                } else {
+                  unawaited(importSubscriptionFile());
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'paste',
+                  child: LText('Paste subscription material'),
+                ),
+                PopupMenuItem(
+                  value: 'file',
+                  child: LText('Import subscription file'),
+                ),
+              ],
+            ),
           IconButton(
             tooltip: tr(context, "Tag heatmap"),
             icon: const Icon(Icons.map_outlined),
@@ -679,7 +773,12 @@ class _ShellState extends State<Shell> {
           Icons.campaign_outlined,
           Icons.settings_outlined,
         ],
-        onChanged: (index) => setState(() => section = index),
+        onChanged: (index) {
+          setState(() => section = index);
+          if (index == 3 && !directoryLoaded) {
+            unawaited(loadInstitutionDirectory());
+          }
+        },
       ),
     ),
   );
@@ -1247,6 +1346,48 @@ class _ShellState extends State<Shell> {
     ),
   );
 
+  Future<void> pasteSubscription() => enter(
+    tr(context, 'Import subscription'),
+    tr(context, 'Signed JSON or public key'),
+    tr(context, 'Review'),
+    (value) async {
+      final entries = await Institution.importMaterial(value);
+      if (mounted) {
+        setState(() {
+          candidates = entries;
+          directorySource = 'Pasted subscription material';
+        });
+      }
+    },
+    lines: 6,
+  );
+
+  Future<void> importSubscriptionFile() => run(() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['miohere-subscription', 'json', 'pub'],
+      allowMultiple: false,
+    );
+    if (result == null) return;
+    final file = result.files.single;
+    if (file.path == null || file.size > 256 * 1024) {
+      throw const FormatException('Subscription file must fit 256 KiB');
+    }
+    final source = File(file.path!);
+    if (await source.length() > 256 * 1024) {
+      throw const FormatException('Subscription file exceeds 256 KiB');
+    }
+    final entries = await Institution.importMaterial(
+      await source.readAsString(),
+    );
+    if (mounted) {
+      setState(() {
+        candidates = entries;
+        directorySource = 'Local file: ${file.name}';
+      });
+    }
+  });
+
   void showInstitution(Institution institution) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -1630,114 +1771,44 @@ class _ShellState extends State<Shell> {
     if (app.trusted.isEmpty && candidates.isEmpty)
       landscape(
         Icons.mark_email_read_outlined,
-        tr(context, "Follow your community"),
+        tr(context, 'Nearby updates'),
         tr(
           context,
-          "Find your school, club or local organisation. You choose whose key to trust.",
+          'Subscribe to nearby schools, clubs and organisations. Receive their updates over radio.',
         ),
         const Color(0xffe3e6f0),
       ),
-    IslandCollapse(
-      title: tr(context, "Add subscriptions"),
-      initiallyExpanded: app.trusted.isEmpty,
-      children: [
-        const LText(
-          'The online directory needs internet. Saved subscriptions, received announcements and importing a local file work offline.',
-        ),
-        FilledButton.icon(
-          icon: const Icon(Icons.travel_explore),
-          label: const LText("Open online directory"),
-          onPressed: busy
-              ? null
-              : () => enter(
-                  tr(context, "Institution directory"),
-                  tr(context, "HTTPS directory URL"),
-                  tr(context, "Look up"),
-                  (url) async {
-                    final source = await fetchDirectory(url);
-                    final entries = await Institution.importMaterial(source);
-                    await app.importFeedCategories(source, entries);
-                    await app.refreshKnownInstitutions(entries);
-                    if (mounted) {
-                      setState(() {
-                        candidates = entries;
-                        directorySource = url;
-                      });
-                    }
-                  },
-                  initial: const String.fromEnvironment(
-                    'MIOHERE_DIRECTORY_URL',
-                  ),
-                ),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.file_open_outlined),
-          label: const LText("Paste subscription material"),
-          onPressed: busy
-              ? null
-              : () => enter(
-                  tr(context, "Import subscription"),
-                  tr(context, "Signed JSON or public key"),
-                  tr(context, "Review"),
-                  (value) async {
-                    final entries = await Institution.importMaterial(value);
-                    if (mounted) {
-                      setState(() {
-                        candidates = entries;
-                        directorySource = 'Pasted subscription material';
-                      });
-                    }
-                  },
-                  lines: 6,
-                ),
-        ),
-        const SizedBox(height: 8),
-        IslandUpload(
-          description: tr(
-            context,
-            "Import an institution identity package or your own public key from this phone.",
-          ),
-          label: tr(context, "Import subscription file"),
-          onPressed: busy
-              ? null
-              : () => run(() async {
-                  final result = await FilePicker.platform.pickFiles(
-                    type: FileType.custom,
-                    allowedExtensions: ['miohere-subscription', 'json', 'pub'],
-                    allowMultiple: false,
-                  );
-                  if (result == null) return;
-                  final file = result.files.single;
-                  if (file.path == null || file.size > 256 * 1024) {
-                    throw const FormatException(
-                      'Subscription file must fit 256 KiB',
-                    );
-                  }
-                  final source = File(file.path!);
-                  if (await source.length() > 256 * 1024) {
-                    throw const FormatException(
-                      'Subscription file exceeds 256 KiB',
-                    );
-                  }
-                  final entries = await Institution.importMaterial(
-                    await source.readAsString(),
-                  );
-                  if (mounted) {
-                    setState(() {
-                      candidates = entries;
-                      directorySource = 'Local file: ${file.name}';
-                    });
-                  }
-                }),
-        ),
-      ],
+    ListTile(
+      title: const LText('MioHere institutions'),
+      trailing: IconButton(
+        tooltip: tr(context, 'Refresh institutions'),
+        onPressed: directoryLoading ? null : loadInstitutionDirectory,
+        icon: const Icon(Icons.refresh),
+      ),
     ),
+    if (directoryLoading) const LinearProgressIndicator(),
+    if (directoryUnavailable)
+      card(
+        ListTile(
+          leading: const Icon(Icons.wifi_off),
+          title: const LText('Institution list is temporarily unavailable'),
+          subtitle: const LText(
+            'Saved subscriptions and imported keys still work. Showing any available saved list.',
+          ),
+          trailing: TextButton(
+            onPressed: loadInstitutionDirectory,
+            child: const LText('Retry'),
+          ),
+        ),
+      ),
     if (candidates.isNotEmpty)
       const ListTile(title: LText("Directory results")),
-    if (directorySource.isNotEmpty && candidates.isEmpty)
+    if (directoryLoaded &&
+        !directoryLoading &&
+        !directoryUnavailable &&
+        candidates.isEmpty)
       IslandNoData(
-        title: tr(context, "No institutions found in this directory"),
+        title: tr(context, 'No institutions available yet'),
         description: tr(
           context,
           'You can still import an institution identity package or your own public key.',
@@ -1873,6 +1944,46 @@ class _ShellState extends State<Shell> {
   });
 
   List<Widget> settings() => [
+    card(
+      ListTile(
+        leading: const Icon(Icons.info_outline),
+        title: const LText('App version'),
+        subtitle: FutureBuilder<PackageInfo>(
+          future: appVersionInfo,
+          builder: (context, snapshot) => snapshot.hasData
+              ? LText(
+                  'Version {0} ({1})',
+                  args: [snapshot.data!.version, snapshot.data!.buildNumber],
+                )
+              : const LText('Version information'),
+        ),
+      ),
+    ),
+    card(
+      ListTile(
+        leading: CircleAvatar(
+          key: ValueKey('settings-avatar-${app.avatarId}'),
+          backgroundColor: islandMint,
+          child: app.avatarId == 0
+              ? const Icon(Icons.radio_outlined, color: islandInk)
+              : Text(
+                  nodeAvatars[app.avatarId],
+                  textScaler: TextScaler.noScaling,
+                  style: const TextStyle(fontSize: 28),
+                ),
+        ),
+        title: const LText('Emoji avatar'),
+        subtitle: Text(
+          app.avatarId == 0
+              ? tr(context, 'Default avatar')
+              : Localizations.localeOf(context).languageCode == 'fi'
+              ? nodeAvatarNamesFi[app.avatarId]
+              : nodeAvatarNamesEn[app.avatarId],
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => run(() => chooseNodeAvatar(context, app)),
+      ),
+    ),
     card(
       ListTile(
         leading: const Icon(Icons.rule_outlined),

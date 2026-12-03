@@ -1,4 +1,5 @@
 import '../domain/tag_heatmap.dart';
+import '../domain/node_avatar.dart';
 import 'user_error.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -100,6 +101,7 @@ class MioHere extends ChangeNotifier {
   final followed = <String>{};
   final savedRadios = <String, String>{};
   String? lastRadioId;
+  int avatarId = 0;
   final chat = <String, List<ChatEntry>>{};
   final bulletins = <Bulletin>[];
   final feedCategories = <String, String>{};
@@ -179,6 +181,8 @@ class MioHere extends ChangeNotifier {
       savedRadios.addAll(Map<String, String>.from(jsonDecode(radios) as Map));
     }
     lastRadioId = await store.getString('last-radio-id');
+    final savedAvatar = await store.getInt('node-avatar') ?? 0;
+    avatarId = validNodeAvatar(savedAvatar) ? savedAvatar : 0;
     alertOnBulletin = (await store.getInt('bulletin-alerts') ?? 0) == 1;
     final institutions = await store.getString('trusted');
     if (institutions != null) {

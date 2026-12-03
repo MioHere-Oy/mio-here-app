@@ -25,6 +25,27 @@ void main() {
   });
 
   test(
+    'emoji choice and received identity persist without changing node keys',
+    () async {
+      await app.setNodeAvatar(7);
+      expect(await store.getInt('node-avatar'), 7);
+      await expectLater(app.setNodeAvatar(65535), throwsFormatException);
+      expect(app.avatarId, 7);
+      final identity = NodeIdentity(radio.peer, 91, radio.peerKey, [
+        'hiking',
+      ], avatarId: 12);
+      await app.receiveNodeIdentity(identity);
+      expect(app.nodeProfiles[radio.peer]!.avatarId, 12);
+      expect(app.nodeProfiles[radio.peer]!.publicKey, hex(radio.peerKey));
+      final restored = MioHere(radio, store);
+      await restored.load();
+      expect(restored.avatarId, 7);
+      expect(restored.nodeProfiles[radio.peer]!.avatarId, 12);
+      restored.dispose();
+    },
+  );
+
+  test(
     'storage failure cannot create phantom sends, threads or saved memo labels',
     () async {
       store.failWrites = true;
@@ -285,9 +306,15 @@ void main() {
       final encoded = NodeIdentity(radio.peer, 9, radio.peerKey, [
         'cycling',
         'hiking',
-      ]).encode();
+      ], avatarId: 12).encode();
       final decoded = TagPacket.decode(encoded) as NodeIdentity;
+      expect(decoded.avatarId, 12);
       expect(decoded.tags, ['cycling', 'hiking']);
+      encoded[48] = 255;
+      encoded[49] = 255;
+      expect(TagPacket.decode(encoded), isNull);
+      encoded[48] = 12;
+      encoded[49] = 0;
       encoded[16] ^= 1;
       expect(TagPacket.decode(encoded), isNull);
     },
