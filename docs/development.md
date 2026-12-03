@@ -157,3 +157,9 @@ The manual `iOS store media` workflow drives actual English/Finnish UI on an
 iOS 26 simulator and uploads PNG files. Inspect every image before store use;
 retain the visible demo banner on simulated conversations. Do not substitute
 Android images for iPhone screenshots.
+
+CI runs the unsigned iOS Release build separately from native-map simulator
+tests. Both simulator tests and store-media capture use a prebuilt App through
+`flutter drive`, so executing a test does not repeat the cold Xcode build.
+Cold simulator compilation has its own bounded budget and detailed build log;
+its timeout does not establish a code failure or a passing runtime test.

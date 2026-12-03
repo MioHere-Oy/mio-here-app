@@ -5,7 +5,7 @@ permissions:
 jobs:
   capture:
     runs-on: macos-15-intel
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
@@ -40,8 +40,10 @@ jobs:
           subprocess.run(['xcrun', 'simctl', 'bootstatus', device['udid'], '-b'], check=True)
           PY
       - name: Build screenshot test app
-        timeout-minutes: 20
-        run: flutter build ios --simulator --debug --target integration_test/store_screenshots_test.dart
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          flutter build ios --simulator --debug --no-pub --target integration_test/store_screenshots_test.dart --verbose 2>&1 | tee ios-store-build.log
       - name: Capture real App screens
         run: |
           set -o pipefail
@@ -53,4 +55,5 @@ jobs:
           path: |
             ios-store-media/
             ios-store-media.log
+            ios-store-build.log
           if-no-files-found: warn

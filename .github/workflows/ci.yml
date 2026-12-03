@@ -24,12 +24,12 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: flutter analyze
-      - run: flutter test
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
       - run: dart run tool/check_translations.dart
       - run: python scripts/test_public_tree.py
       - run: python scripts/check_public_tree.py
-      - run: flutter build apk --debug
+      - run: flutter build apk --debug --no-pub
   ios:
     runs-on: macos-15-intel
     timeout-minutes: 40
@@ -53,7 +53,23 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version | python3 -c 'import sys; version=sys.stdin.read().strip(); print("iOS SDK:", version); assert int(version.split(".")[0]) >= 26, "App Store requires iOS 26 SDK or newer"'
       - run: bash scripts/install_ios_pods.sh
-      - run: flutter build ios --release --no-codesign
+      - run: flutter build ios --release --no-codesign --no-pub
+  ios-native:
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.2'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: bash scripts/install_ios_pods.sh
       - name: Select iPhone simulator
         run: |
           python3 - <<'PY'
@@ -72,12 +88,14 @@ jobs:
           subprocess.run(['xcrun', 'simctl', 'bootstatus', device['udid'], '-b'], check=True)
           PY
       - name: Build native map test app
-        timeout-minutes: 20
-        run: flutter build ios --simulator --debug --target integration_test/tmap_native_test.dart
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          flutter build ios --simulator --debug --no-pub --target integration_test/tmap_native_test.dart --verbose 2>&1 | tee ios-native-build.log
       - name: Test native map on iOS
         run: |
           set -o pipefail
-          flutter test integration_test/tmap_native_test.dart -d "$MIOHERE_IOS_SIMULATOR" --timeout 10m --verbose 2>&1 | tee ios-integration.log
+          flutter drive --no-pub --driver integration_test/native_map_driver.dart --target integration_test/tmap_native_test.dart --use-application-binary=build/ios/iphonesimulator/Runner.app -d "$MIOHERE_IOS_SIMULATOR" --verbose 2>&1 | tee ios-integration.log
       - name: Capture simulator diagnostics
         if: failure()
         run: |
@@ -90,6 +108,7 @@ jobs:
         with:
           name: ios-integration-diagnostics
           path: |
+            ios-native-build.log
             ios-integration.log
             ios-diagnostics/
           if-no-files-found: ignore
