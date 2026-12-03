@@ -70,6 +70,15 @@ Normal updates preserve issuance. If another firmware erased the reserved materi
 
 Configure a private `android/key.properties`, or point `MIOHERE_ANDROID_KEY_PROPERTIES` to a private file outside the checkout; see `android/key.properties.example`. Release builds require that configuration and never fall back to the debug key. The existing OS application ID remains stable to preserve local updates; forks should use their own package/signing identity.
 
+Build the configured Android bundle with
+`flutter build appbundle --release --dart-define-from-file=config/public-services.json`.
+This public file enables the deployed HTTPS OTA service and institution directory.
+The official directory currently has no approved institution packages, so its
+issuer-anchor map is intentionally empty; imported identities remain subject to
+normal signature checks and do not gain an issuer badge from a test key.
+Device recovery service configuration is pending. TEST integration endpoints and
+test issuer anchors are excluded from this configuration.
+
 ## Source layout
 
 | Path | Responsibility |

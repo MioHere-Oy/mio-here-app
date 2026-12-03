@@ -624,4 +624,5 @@ const finnish = <String, String>{
   "Checking and downloading updates needs internet. An already downloaded update can be installed offline.": "Päivitysten tarkistaminen ja lataaminen tarvitsee internetyhteyden. Jo ladatun päivityksen voi asentaa ilman internetiä.",
   "The online directory needs internet. Saved subscriptions, received announcements and importing a local file work offline.": "Verkkohakemisto tarvitsee internetyhteyden. Tallennetut tilaukset, vastaanotetut tiedotteet ja paikallisen tiedoston tuonti toimivat ilman internetiä.",
   "Recovery and revocation need internet. Importing or exporting your recovery file works offline.": "Palautus ja tunnisteen mitätöinti tarvitsevat internetyhteyden. Palautustiedoston tuonti ja vienti toimivat ilman internetiä.",
+  "You can still import an institution identity package or your own public key.": "Voit silti tuoda organisaation tunnistepaketin tai oman julkisen avaimen.",
 };

@@ -1660,12 +1660,7 @@ class _ShellState extends State<Shell> {
               : () => run(() async {
                   final result = await FilePicker.platform.pickFiles(
                     type: FileType.custom,
-                    allowedExtensions: [
-                      'miohere-subscription',
-                      'ihere-subscription',
-                      'json',
-                      'pub',
-                    ],
+                    allowedExtensions: ['miohere-subscription', 'json', 'pub'],
                     allowMultiple: false,
                   );
                   if (result == null) return;
@@ -1699,6 +1694,10 @@ class _ShellState extends State<Shell> {
     if (directorySource.isNotEmpty && candidates.isEmpty)
       IslandNoData(
         title: tr(context, "No institutions found in this directory"),
+        description: tr(
+          context,
+          'You can still import an institution identity package or your own public key.',
+        ),
         icon: Icons.search,
       ),
     ...categorySections(matchingCandidates, directory: true),
