@@ -26,6 +26,17 @@ Local ignores drop future chat before history, unread and alerts. Existing
 history is hidden and returns when unignored; skipped messages cannot be recovered.
 Reasons and timestamps stay local and do not report the peer to a server.
 
+An explicit content report is separate from a local ignore. When a reporting
+service is configured and supplies valid operational policy metadata, the user
+can preview and confirm one selected message, its phone receipt timestamp, the
+sender Node ID and a reason. Only that selection is submitted over HTTPS; other
+history, Tags, memos, location and key material are not attached. The service can
+observe request IP and metadata. A receipt confirms intake, not verified
+authorship, a global radio ban or removal of copies held by other devices.
+Uncertain submissions require an explicit same-selection retry; there is no
+automatic offline reporting queue. Production service deployment and retention
+are independent of the client's availability in source.
+
 Android resident reception uses a live BLE lease. Loss of that lease stops
 business delivery and clears pending business traffic; Mesh forwarding is separate.
 The software does not promise delivery while the App process is absent/frozen.
