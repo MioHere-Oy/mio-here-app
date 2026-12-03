@@ -161,6 +161,7 @@
   "Identity of the connected radio.",
   "Identity valid until {0}",
   "If Bluetooth retry cannot find the radio after an interrupted update, use a computer for USB recovery.",
+  "If you choose to report a message or node, review the selected content and reason before submitting. MioHere Oy keeps submitted reports for up to 30 days; administrators can delete them earlier.",
   "Ignore node",
   "Ignore sender",
   "Ignore this node?",

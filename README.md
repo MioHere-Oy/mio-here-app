@@ -73,7 +73,11 @@ Configure a private `android/key.properties`, or point `MIOHERE_ANDROID_KEY_PROP
 
 Build the configured Android bundle with
 `flutter build appbundle --release --dart-define-from-file=config/public-services.json`.
-This public file enables the deployed HTTPS OTA service and institution directory.
+This public file enables the deployed HTTPS OTA service, institution directory
+and content-report service. Reports require an explicit selection preview and
+confirmation. MioHere Oy retains submitted reports for up to 30 days;
+administrators can delete them earlier. Local ignore controls remain available
+without internet. See the [privacy policy](https://www.miohere.com/privacy).
 The official directory currently has no approved institution packages, so its
 issuer-anchor map is intentionally empty; imported identities remain subject to
 normal signature checks and do not gain an issuer badge from a test key.

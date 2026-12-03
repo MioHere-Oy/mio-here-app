@@ -2,5 +2,6 @@
   "MIOHERE_TEST_ENVIRONMENT": "false",
   "MIOHERE_FIRMWARE_URL": "https://api.miohere.com/firmware/catalog.json",
   "MIOHERE_DIRECTORY_URL": "https://api.miohere.com/directory/catalog.json",
+  "MIOHERE_REPORT_URL": "https://api.miohere.com/reports",
   "MIOHERE_ISSUER_KEYS": "{}"
 }

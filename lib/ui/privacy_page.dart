@@ -46,6 +46,10 @@ class PrivacyPage extends StatelessWidget {
                 ),
                 SizedBox(height: 16),
                 LText(
+                  'If you choose to report a message or node, review the selected content and reason before submitting. MioHere Oy keeps submitted reports for up to 30 days; administrators can delete them earlier.',
+                ),
+                SizedBox(height: 16),
+                LText(
                   'To remove conversations and preferences, clear MioHere storage in your phone settings or delete the App. Recovery credentials use separate protected storage. Keep an encrypted export if you need them later.',
                 ),
               ],
