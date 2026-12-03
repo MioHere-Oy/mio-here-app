@@ -1,0 +1,36 @@
+name: iOS native notices
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      COCOAPODS_DISABLE_STATS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.2'
+          channel: stable
+          cache: true
+      - run: |
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          flutter pub get
+          cd ios
+          pod install
+      - name: Collect exact native license metadata
+        run: |
+          mkdir -p ios-native-notices
+          cp ios/Podfile.lock ios-native-notices/
+          cp 'ios/Pods/Target Support Files/Pods-Runner/Pods-Runner-acknowledgements.plist' ios-native-notices/
+          cp 'ios/Pods/Target Support Files/Pods-Runner/Pods-Runner-acknowledgements.markdown' ios-native-notices/
+          shasum -a 256 ios-native-notices/* > ios-native-notices/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-native-notices
+          path: ios-native-notices/
+          if-no-files-found: error
