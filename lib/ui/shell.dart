@@ -971,7 +971,7 @@ class _ShellState extends State<Shell> {
                   behavior: HitTestBehavior.opaque,
                   onTap: busy ? null : showDeviceDetails,
                   child: Image.asset(
-                    'assets/branding/miohere-card-cartoon-v1.png',
+                    'assets/branding/miohere-card-cartoon-v2.png',
                     key: const ValueKey('connected-card-illustration'),
                     fit: BoxFit.contain,
                     semanticLabel: tr(context, 'MioHere Card illustration'),

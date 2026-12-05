@@ -1,7 +1,7 @@
 name: miohere_app
 description: MioHere companion for interest channels, signed institution updates and private Tag heatmaps.
 publish_to: none
-version: 0.16.5+36
+version: 0.16.6+37
 flutter_launcher_icons:
   android: true
   ios: true
@@ -51,7 +51,7 @@ flutter:
     - assets/branding/miohere-app-icon.png
     - assets/branding/miohere-logo.png
     - assets/branding/miohere-logo.svg
-    - assets/branding/miohere-card-cartoon-v1.png
+    - assets/branding/miohere-card-cartoon-v2.png
     - assets/fonts/NotoSansSC-OFL.txt
     - assets/fonts/OFL-Nunito.txt
     - third_party/animal-island-ui-LICENSE

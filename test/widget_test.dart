@@ -315,7 +315,7 @@ void main() {
       final image = tester.widget<Image>(illustration);
       expect(
         (image.image as AssetImage).assetName,
-        'assets/branding/miohere-card-cartoon-v1.png',
+        'assets/branding/miohere-card-cartoon-v2.png',
       );
       await _tap(tester, illustration);
       expect(find.text('Device details'), findsOneWidget);
