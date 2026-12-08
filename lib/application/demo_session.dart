@@ -24,7 +24,7 @@ class DemoSession {
       await app.allowTag(tag);
     }
     await app.setupRadio();
-    await app.rememberRadio('demo-radio', 'MioHere T9 (DEMO)');
+    await app.rememberRadio('demo-radio', radio.name);
     await app.receiveNodeIdentity(
       NodeIdentity(radio.peerId, 1, radio.peerKey, [
         'hiking',
@@ -73,8 +73,8 @@ class DemoStore implements LocalStore {
 
 class DemoRadio extends Companion {
   DemoRadio() {
-    firmware = 'MioHere-0.11.0';
-    hardware = 'MioHere T9 (DEMO)';
+    firmware = 'MioHere-0.11.1';
+    hardware = 'MioHere Card (DEMO)';
     batteryMillivolts = 4050;
   }
   final _messages = StreamController<GroupData>.broadcast(sync: true);
@@ -103,7 +103,7 @@ class DemoRadio extends Companion {
   Uint8List? get publicKey =>
       active ? Uint8List.fromList(List.generate(32, (i) => i + 1)) : null;
   @override
-  String get name => 'MioHere T9 (DEMO)';
+  String get name => 'MioHere Card (DEMO)';
   @override
   String? get connectedId => active ? 'demo-radio' : null;
   @override

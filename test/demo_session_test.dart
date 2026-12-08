@@ -68,6 +68,9 @@ void main() {
       addTearDown(session.dispose);
       final app = session.app;
       expect(app.isDemo, isTrue);
+      expect(session.radio.name, 'MioHere Card (DEMO)');
+      expect(session.radio.hardware, 'MioHere Card (DEMO)');
+      expect(session.radio.firmware, 'MioHere-0.11.1');
       expect(app.online, isTrue);
       expect(app.heardPeerCount('hiking'), 1);
       expect(app.nodeAvatarId(session.radio.peerId), 7);
