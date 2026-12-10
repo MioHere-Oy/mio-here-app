@@ -85,3 +85,10 @@ These results confirm real App-to-radio submission. Reception by a second radio
 has not yet been confirmed in this run. The second radio was last observed on
 0.10.1, and its Windows BLE connection attempt failed; its update and independent
 reception are separate acceptance steps.
+
+
+The second T9 was subsequently updated from 0.10.1 to the approved 0.11.1
+application over USB DFU. Readback confirmed the same device identifier and
+network schedule record, with phone-time synchronization required after reboot.
+The owner then reported successful bidirectional messaging with the S26 Ultra.
+This is owner-reported peer acceptance, separate from the automated Xiaomi trace.
