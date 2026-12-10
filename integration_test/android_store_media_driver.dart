@@ -18,12 +18,14 @@ Future<void> main() => integrationDriver(
       final name = item['screenshotName'] as String;
       if (!RegExp(
         r'^0[1-4]-(device|tags|channel|settings)-(en|fi)$',
-      ).hasMatch(name))
+      ).hasMatch(name)) {
         throw StateError('Unexpected media name');
+      }
       final bytes = Uint8List.fromList(List<int>.from(item['bytes'] as List));
       if (bytes.length < 24 ||
-          bytes.take(8).join(',') != '137,80,78,71,13,10,26,10')
+          bytes.take(8).join(',') != '137,80,78,71,13,10,26,10') {
         throw StateError('Invalid PNG');
+      }
       final header = ByteData.sublistView(bytes);
       await File('${folder.path}/$name.png').writeAsBytes(bytes);
       manifest.add({
@@ -43,7 +45,8 @@ Future<void> main() => integrationDriver(
         'images': manifest,
       }),
     );
-    if (manifest.length != 8)
+    if (manifest.length != 8) {
       throw StateError('Expected eight Android screenshots');
+    }
   },
 );
