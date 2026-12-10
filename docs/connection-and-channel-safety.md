@@ -59,3 +59,29 @@ are independent from permission to send in an authorized listened-to channel.
 These are bounded regression results, not a claim of formal verification or a new
 cross-device hardware certification. Real device and store publication status is
 recorded separately from source-level validation.
+
+
+## Physical Xiaomi validation, 2026-12-10
+
+The normal App entry point was run on the physical Xiaomi M2102K1C, using the
+real Companion BLE implementation and existing local storage, with demo mode
+false. App 0.16.7 (39) retained the existing user data.
+
+The physical-radio sequence passed: enter an existing Tag channel while offline,
+restore the saved BLE connection without reopening that route, preserve the
+unsent draft, refuse submission after stopping channel listening, resume through
+the normal listening action, and submit the draft successfully to the radio.
+The test waits for the real computed send permission after listening resumes;
+calling an asynchronous action does not itself prove it has completed.
+
+The connected radio initially ran 0.11.0 and rejected the channel send with
+unsupported-command response 1. The normal App downloaded the official update
+and completed BLE OTA to 0.11.1. The subsequent complete sequence passed.
+The public-key-derived node identity remained unchanged, authorization was ready,
+and the phone-clock readiness check passed. No authorization overrides, key
+replacement, data clearing or radio-parameter changes were used.
+
+These results confirm real App-to-radio submission. Reception by a second radio
+has not yet been confirmed in this run. The second radio was last observed on
+0.10.1, and its Windows BLE connection attempt failed; its update and independent
+reception are separate acceptance steps.
