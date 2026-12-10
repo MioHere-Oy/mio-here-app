@@ -38,6 +38,8 @@ import '../platform/directory.dart';
 import '../platform/firmware_transfer.dart';
 import '../protocol/institutions.dart';
 import '../protocol/wire.dart';
+import '../protocol/node_identity.dart';
+import '../protocol/issuance.dart';
 import 'theme.dart';
 import 'island_components.dart';
 import 'animal_shapes.dart';
@@ -861,7 +863,10 @@ class _ShellState extends State<Shell> {
 
   Future<void> showDeviceDetails() async {
     final key = radio.publicKey;
-    final name = radio.name.isEmpty ? 'MioHere radio' : radio.name;
+    final name = connectedRadioName(
+      radio.name.isEmpty ? 'MioHere radio' : radio.name,
+      key,
+    );
     final hardware = radio.hardware;
     final firmware = radio.firmware;
     final publicKey = key == null ? null : hex(key);
@@ -986,9 +991,12 @@ class _ShellState extends State<Shell> {
                 children: [
                   Expanded(
                     child: Text(
-                      radio.name.isEmpty
-                          ? tr(context, "MioHere radio")
-                          : radio.name,
+                      connectedRadioName(
+                        radio.name.isEmpty
+                            ? tr(context, "MioHere radio")
+                            : radio.name,
+                        radio.publicKey,
+                      ),
                     ),
                   ),
                   const Icon(Icons.chevron_right, size: 18),
@@ -1201,7 +1209,9 @@ class _ShellState extends State<Shell> {
                                       ? tr(context, "MioHere radio")
                                       : result.advertisementData.advName,
                                 ),
-                                subtitle: Text(result.device.remoteId.str),
+                                subtitle: LText(
+                                  'Connect to identify this radio',
+                                ),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: busy
                                     ? null
@@ -1243,13 +1253,7 @@ class _ShellState extends State<Shell> {
       await run(() => app.allowTag(tag));
       if (!mounted) return;
     }
-    openChat(
-      tagChannel(tag),
-      '#$tag',
-      radio.businessReady && app.joined.contains(tag)
-          ? (text) => app.sendTag(tag, text)
-          : null,
-    );
+    openChat(tagChannel(tag), '#$tag', (text) => app.sendTag(tag, text));
   }
 
   void showTagSettings(String tag) => Navigator.of(context).push(
@@ -1423,8 +1427,13 @@ class _ShellState extends State<Shell> {
     Future<void> Function(String)? send,
   ) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          _Conversation(app: app, id: conversation, title: title, send: send),
+      builder: (_) => _Conversation(
+        app: app,
+        radio: radio,
+        id: conversation,
+        title: title,
+        send: send,
+      ),
     ),
   );
 
@@ -2277,6 +2286,7 @@ class _ShellState extends State<Shell> {
 class _Conversation extends StatefulWidget {
   const _Conversation({
     required this.app,
+    required this.radio,
     required this.id,
     required this.title,
     this.send,
@@ -2284,6 +2294,7 @@ class _Conversation extends StatefulWidget {
   final MioHere app;
   final String id;
   final String title;
+  final Companion radio;
   final Future<void> Function(String)? send;
 
   @override
@@ -2292,6 +2303,57 @@ class _Conversation extends StatefulWidget {
 
 class _ConversationState extends State<_Conversation>
     with WidgetsBindingObserver {
+  String? get channelTag => widget.id.startsWith('#miohere-tag-')
+      ? widget.id.substring('#miohere-tag-'.length)
+      : null;
+
+  String? get sendBlockedReason {
+    if (!widget.app.online) return 'Connect your radio to send';
+    if (!widget.radio.supportsPrivateTags) {
+      return 'Update your radio firmware to send';
+    }
+    if (!widget.radio.businessReady) {
+      final authorization = widget.radio.issuance;
+      if (authorization?.recoveryRequired == true) {
+        return 'Restore device authorization in Device';
+      }
+      if (authorization != null &&
+          (!authorization.clockReady ||
+              authorization.state == DeviceIssuanceState.phoneTimeRequired)) {
+        return 'Synchronize phone time to send';
+      }
+      return 'Checking radio authorization';
+    }
+    if (channelTag case final tag?) {
+      if (!widget.app.joined.contains(tag)) {
+        return 'Start listening to this channel to send';
+      }
+    }
+    return widget.send == null
+        ? 'Sending is not available in this channel'
+        : null;
+  }
+
+  Future<void> resumeChannel() async {
+    if (sending) return;
+    setState(() => sending = true);
+    try {
+      if (sendBlockedReason == 'Synchronize phone time to send') {
+        await widget.radio.synchronizePhoneTime();
+        await widget.radio.refreshIssuance();
+        if (widget.radio.businessReady) await widget.app.setupRadio();
+      } else if (widget.app.online &&
+          widget.radio.businessReady &&
+          channelTag != null) {
+        await widget.app.allowTag(channelTag!);
+      }
+    } catch (error) {
+      if (mounted) setState(() => sendError = userError(error));
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
   final messages = ScrollController();
   Timer? _draftSave;
   bool _readScheduled = false;
@@ -2352,8 +2414,7 @@ class _ConversationState extends State<_Conversation>
     if (text.isEmpty ||
         utf8.encode(text).length > 120 ||
         sending ||
-        widget.send == null ||
-        !widget.app.online) {
+        sendBlockedReason != null) {
       return;
     }
     setState(() {
@@ -2384,7 +2445,8 @@ class _ConversationState extends State<_Conversation>
       final app = widget.app;
       _scheduleRead();
       final entries = app.visibleChat(widget.id);
-      final enabled = app.online && widget.send != null;
+      final blockedReason = sendBlockedReason;
+      final enabled = blockedReason == null;
       final usedBytes = utf8.encode(composer.text.trim()).length;
       return Scaffold(
         appBar: AppBar(
@@ -2542,6 +2604,21 @@ class _ConversationState extends State<_Conversation>
                         },
                       ),
               ),
+              if (blockedReason == 'Start listening to this channel to send' ||
+                  blockedReason == 'Synchronize phone time to send')
+                TextButton.icon(
+                  onPressed: sending ? null : resumeChannel,
+                  icon: Icon(
+                    blockedReason == 'Synchronize phone time to send'
+                        ? Icons.sync
+                        : Icons.radio,
+                  ),
+                  label: LText(
+                    blockedReason == 'Synchronize phone time to send'
+                        ? 'Synchronize phone time'
+                        : 'Listen to channel',
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
@@ -2580,9 +2657,11 @@ class _ConversationState extends State<_Conversation>
                           errorMaxLines: 3,
                           labelText: enabled
                               ? tr(context, "Message")
-                              : app.online
-                              ? tr(context, "Read-only channel")
-                              : tr(context, "Connect your radio to send"),
+                              : tr(context, 'Sending unavailable'),
+                          helperText: blockedReason == null
+                              ? null
+                              : tr(context, blockedReason),
+                          helperMaxLines: 3,
                         ),
                       ),
                     ),

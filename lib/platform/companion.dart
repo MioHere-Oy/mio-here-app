@@ -67,7 +67,11 @@ class Companion
         ForegroundRadio,
         DirectRadio,
         NodeRouteRadio,
+        BusinessStateRadio,
         NodeAvatarRadio {
+  final _businessStates = StreamController<void>.broadcast();
+  @override
+  Stream<void> get businessStateChanges => _businessStates.stream;
   @override
   bool get supportsNodeAvatars {
     final version = RegExp(
@@ -126,6 +130,7 @@ class Companion
 
   DeviceIssuance? _issuance;
   DeviceIssuance? get issuance => _issuance;
+  @override
   bool get businessReady => supportsPrivateTags && (_issuance?.ready ?? false);
   bool get supportsBusinessSettings {
     final m = RegExp(r'^MioHere-(\d+)\.(\d+)\.(\d+)$').firstMatch(firmware);
@@ -208,6 +213,7 @@ class Companion
       await _request(issuanceStatusCommand(), {0xf0}),
     );
     _issuance = status;
+    _businessStates.add(null);
     return status;
   });
   Future<Uint8List> enrollRecovery(

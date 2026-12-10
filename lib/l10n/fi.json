@@ -715,5 +715,14 @@
   "Explore with simulated messages. Your real data stays separate.": "Tutustu simuloituihin viesteihin. Omat tietosi pysyvät erillään.",
   "Firmware installation needs a real radio. Exit demo mode to update your radio.": "Laiteohjelmiston asentaminen edellyttää oikeaa radiota. Poistu esittelytilasta päivittääksesi radion.",
   "To remove conversations and preferences, clear MioHere storage in your phone settings or delete the App. Recovery credentials use separate protected storage. Keep an encrypted export if you need them later.": "Poista keskustelut ja asetukset tyhjentämällä MioHeren tallennustila puhelimen asetuksista tai poistamalla sovellus. Palautustunnisteet käyttävät erillistä suojattua tallennustilaa. Säilytä salattu vientitiedosto, jos tarvitset niitä myöhemmin.",
-  "If you choose to report a message or node, review the selected content and reason before submitting. MioHere Oy keeps submitted reports for up to 30 days; administrators can delete them earlier.": "Jos haluat ilmoittaa viestistä tai solmusta, tarkista valittu sisältö ja syy ennen lähettämistä. MioHere Oy säilyttää lähetettyjä ilmoituksia enintään 30 päivää. Ylläpitäjät voivat poistaa ne aiemmin."
+  "If you choose to report a message or node, review the selected content and reason before submitting. MioHere Oy keeps submitted reports for up to 30 days; administrators can delete them earlier.": "Jos haluat ilmoittaa viestistä tai solmusta, tarkista valittu sisältö ja syy ennen lähettämistä. MioHere Oy säilyttää lähetettyjä ilmoituksia enintään 30 päivää. Ylläpitäjät voivat poistaa ne aiemmin.",
+  "Connect to identify this radio": "Yhdistä tunnistaaksesi radion",
+  "Sending unavailable": "Lähettäminen ei ole käytettävissä",
+  "Update your radio firmware to send": "Päivitä radion laiteohjelmisto lähettääksesi viestejä.",
+  "Restore device authorization in Device": "Palauta laitteen valtuutus Laite-välilehdellä.",
+  "Synchronize phone time to send": "Synkronoi puhelimen aika lähettääksesi viestejä.",
+  "Checking radio authorization": "Tarkistetaan radion valtuutusta.",
+  "Start listening to this channel to send": "Aloita tämän kanavan kuuntelu lähettääksesi viestejä.",
+  "Synchronize phone time": "Synkronoi puhelimen aika",
+  "Sending is not available in this channel": "Tällä kanavalla ei voi lähettää viestejä."
 }

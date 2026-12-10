@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../application/store.dart';
 import 'fi.dart';
+import '../domain/mesh.dart';
 
 class UiStrings {
   const UiStrings(this.locale);
@@ -34,12 +35,7 @@ String tr(BuildContext context, String key, [List<Object?> args = const []]) =>
         .translate(key, args);
 String localizedNode(BuildContext context, String id) => id == 'self'
     ? tr(context, 'Local radio')
-    : tr(context, 'Node {0}', [
-        id.length > 8
-            ? '${id.substring(0, 4)}…${id.substring(id.length - 4)}'
-                  .toUpperCase()
-            : id.toUpperCase(),
-      ]);
+    : tr(context, 'Node {0}', [abbreviatedNodeId(id)]);
 
 class LText extends StatelessWidget {
   const LText(

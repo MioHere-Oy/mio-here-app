@@ -13,6 +13,19 @@ const announcementsChannel = '#miohere-announcements';
 String tagChannel(String slug) => '#miohere-tag-$slug';
 
 String nodeLabel(String id) => id == 'self' ? 'Local radio' : 'Node $id';
+// Display abbreviations only. Routing, verification and ignore lists use full IDs.
+String shortNodeId(String id) =>
+    (id.length > 4 ? id.substring(0, 4) : id).toUpperCase();
+String abbreviatedNodeId(String id) =>
+    (id.length > 8
+            ? '${id.substring(0, 4)}…${id.substring(id.length - 4)}'
+            : id)
+        .toUpperCase();
+
+abstract interface class BusinessStateRadio {
+  bool get businessReady;
+  Stream<void> get businessStateChanges;
+}
 
 typedef Peer = ({String id, String name});
 

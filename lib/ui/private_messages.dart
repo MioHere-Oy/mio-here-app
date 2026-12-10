@@ -61,7 +61,7 @@ class NodeAvatar extends StatelessWidget {
                         app.nodeAvatarId(node) != 0
                     ? nodeAvatars[app.nodeAvatarId(node)]
                     : node.length >= 4
-                    ? node.substring(0, 4).toUpperCase()
+                    ? shortNodeId(node)
                     : '·',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,

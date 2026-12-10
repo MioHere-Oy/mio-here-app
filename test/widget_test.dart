@@ -10,6 +10,7 @@ import 'package:miohere_app/application/miohere.dart';
 import 'package:miohere_app/domain/mesh.dart';
 import 'package:miohere_app/platform/companion.dart';
 import 'package:miohere_app/protocol/wire.dart';
+import 'package:miohere_app/protocol/issuance.dart';
 import 'package:miohere_app/ui/shell.dart';
 import 'package:miohere_app/application/store.dart';
 import 'package:miohere_app/ui/group_details.dart';
@@ -37,6 +38,124 @@ class _MessageNotifications extends MessageNotifications {
 }
 
 void main() {
+  testWidgets(
+    'unsupported firmware cannot become writable through channel controls',
+    (tester) async {
+      final radio = _TestRadio()
+        ..active = true
+        ..privacySupported = false;
+      final app = await _open(tester, radio, _MemoryStore());
+      await app.addTag('hiking');
+      await _tab(tester, 1);
+      await _tap(tester, find.text('hiking'));
+      expect(find.text('Update your radio firmware to send'), findsOneWidget);
+      expect(find.text('Listen to channel'), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+      await expectLater(
+        app.sendTag('hiking', 'Must not send'),
+        throwsStateError,
+      );
+      expect(radio.lastPacket, isNull);
+    },
+  );
+  testWidgets(
+    'channel reacts to readiness and authorization changes without reopening',
+    (tester) async {
+      final radio = _TestRadio();
+      final app = await _open(tester, radio, _MemoryStore());
+      await app.addTag('hiking');
+      await _tab(tester, 1);
+      await _tap(tester, find.text('hiking'));
+      expect(find.text('Connect your radio to send'), findsOneWidget);
+      radio.active = true;
+      radio.businessChanges.add(null);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Start listening to this channel to send'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.text('Listen to channel'));
+      final composer = find.byType(TextField);
+      expect(tester.widget<TextField>(composer).enabled, isTrue);
+      expect(
+        app.discovering,
+        isFalse,
+        reason: 'Public interest broadcasting must not be required to send',
+      );
+      await tester.enterText(composer, 'Keep this draft');
+      radio.readiness = false;
+      radio.authorization = const DeviceIssuance(
+        DeviceIssuanceState.expired,
+        true,
+        '0123456789ABCDEF',
+        'MIOHERE-FI-2612-000001',
+        1,
+        1,
+        1,
+        '',
+      );
+      radio.businessChanges.add(null);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Restore device authorization in Device'),
+        findsOneWidget,
+      );
+      expect(tester.widget<TextField>(composer).enabled, isFalse);
+      await expectLater(
+        app.sendTag('hiking', 'Must not send'),
+        throwsStateError,
+      );
+      expect(radio.lastPacket, isNull);
+      expect(
+        tester.widget<TextField>(composer).controller!.text,
+        'Keep this draft',
+      );
+      radio.readiness = true;
+      radio.businessChanges.add(null);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(composer).enabled, isTrue);
+      expect(
+        tester.widget<TextField>(composer).controller!.text,
+        'Keep this draft',
+      );
+      await radio.disconnect();
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(composer).enabled, isFalse);
+      expect(find.text('Connect your radio to send'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'channel explains missing phone time and can resume after synchronization',
+    (tester) async {
+      final radio = _TestRadio()
+        ..active = true
+        ..readiness = false
+        ..authorization = const DeviceIssuance(
+          DeviceIssuanceState.phoneTimeRequired,
+          false,
+          '0123456789ABCDEF',
+          'MIOHERE-FI-2612-000001',
+          1,
+          1,
+          1,
+          '',
+        );
+      final app = await _open(tester, radio, _MemoryStore());
+      await app.addTag('hiking');
+      await _tab(tester, 1);
+      await _tap(tester, find.text('hiking'));
+      expect(find.text('Synchronize phone time to send'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+      await _tap(tester, find.text('Synchronize phone time'));
+      expect(radio.timeSyncCalls, 1);
+      expect(find.text('Listen to channel'), findsOneWidget);
+      await _tap(tester, find.text('Listen to channel'));
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+      await radio.disconnect();
+      await tester.pumpAndSettle();
+    },
+  );
   testWidgets(
     'a background radio message reaches system notification delivery; muted messages do not',
     (tester) async {
@@ -515,7 +634,7 @@ void main() {
     );
     expect(radio.location, isFalse);
     expect(find.text('Radio public key'), findsNothing);
-    await _tap(tester, find.text('Test T9'));
+    await _tap(tester, find.text('Test T9 6668…BD77'));
     expect(find.text('Device details'), findsOneWidget);
     expect(find.text('Radio public key'), findsOneWidget);
     expect(find.byTooltip('Copy public key'), findsOneWidget);
@@ -760,6 +879,37 @@ Future<void> _tab(WidgetTester tester, int index) =>
     _tap(tester, find.byKey(ValueKey('island-tab-$index')));
 
 class _TestRadio extends Companion {
+  bool privacySupported = true;
+  final businessChanges = StreamController<void>.broadcast(sync: true);
+  @override
+  Stream<void> get businessStateChanges => businessChanges.stream;
+  bool? readiness;
+  DeviceIssuance? authorization;
+  @override
+  DeviceIssuance? get issuance => authorization;
+  int timeSyncCalls = 0;
+  @override
+  Future<void> synchronizePhoneTime() async {
+    timeSyncCalls++;
+  }
+
+  @override
+  Future<DeviceIssuance> refreshIssuance() async {
+    authorization = const DeviceIssuance(
+      DeviceIssuanceState.ready,
+      true,
+      '0123456789ABCDEF',
+      'MIOHERE-FI-2612-000001',
+      1,
+      1,
+      1,
+      '',
+    );
+    readiness = true;
+    businessChanges.add(null);
+    return authorization!;
+  }
+
   final receivedGroups = StreamController<GroupData>.broadcast(sync: true);
   @override
   Stream<GroupData> get groups => receivedGroups.stream;
@@ -767,9 +917,9 @@ class _TestRadio extends Companion {
   @override
   Stream<bool> get connected => _connections.stream;
   @override
-  bool get supportsPrivateTags => true;
+  bool get supportsPrivateTags => privacySupported;
   @override
-  bool get businessReady => active;
+  bool get businessReady => active && privacySupported && (readiness ?? true);
   bool active = false;
   int pairAgainCalls = 0;
   bool failNextSend = false;

@@ -43,6 +43,13 @@ class MioHere extends ChangeNotifier {
     SubscriptionAuthority? authority,
     this.isDemo = false,
   }) : authority = authority ?? SubscriptionAuthority.configured() {
+    if (radio is BusinessStateRadio) {
+      _subscriptions.add(
+        (radio as BusinessStateRadio).businessStateChanges.listen(
+          (_) => notifyListeners(),
+        ),
+      );
+    }
     _subscriptions.add(
       radio.direct.listen(
         (packet) => unawaited(_guard(() => receiveDirectText(packet))),
@@ -64,6 +71,7 @@ class MioHere extends ChangeNotifier {
     );
     _subscriptions.add(
       radio.connected.listen((connected) {
+        if (connected) notifyListeners();
         if (!connected) {
           _epoch++;
           disconnectPrivateMessages();
@@ -587,6 +595,12 @@ class MioHere extends ChangeNotifier {
   }
 
   Future<void> sendTag(String tag, String text) async {
+    if (radio is BusinessStateRadio &&
+        !(radio as BusinessStateRadio).businessReady) {
+      throw StateError(
+        'Restore the device issuance information before using Tag channels',
+      );
+    }
     if (!joined.contains(tag)) {
       throw StateError('Start listening to this Tag channel first');
     }

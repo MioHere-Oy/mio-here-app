@@ -82,7 +82,7 @@ void main() {
           await binding.takeScreenshot('$page-$language');
         }
 
-        expect(find.text('MioHere Card'), findsWidgets);
+        expect(find.textContaining('MioHere Card'), findsWidgets);
         await capture('01-device');
         await tester.tap(find.byKey(const ValueKey('island-tab-1')));
         await tester.pumpAndSettle();
