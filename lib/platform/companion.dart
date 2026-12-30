@@ -1,5 +1,6 @@
 import 'radio_lifecycle.dart';
 import '../protocol/handheld_feed.dart';
+import '../protocol/handheld_map.dart';
 import '../protocol/handheld_report.dart';
 import '../protocol/institutions.dart';
 import 'restart_completion.dart';
@@ -138,6 +139,34 @@ class Companion
   bool get supportsBusinessSettings {
     final m = RegExp(r'^MioHere-(\d+)\.(\d+)\.(\d+)$').firstMatch(firmware);
     return m != null && (int.parse(m[1]!) > 0 || int.parse(m[2]!) >= 9);
+  }
+
+  bool get supportsHandheldMap =>
+      hardware == 'MioHere T9 Keyboard' && businessReady;
+  Future<void> copyMapSheet(Future<Uint8List?> Function() prepare) async {
+    final session = _generation;
+    void check() {
+      if (!supportsHandheldMap || session != _generation) {
+        throw StateError('Radio session changed');
+      }
+    }
+
+    check();
+    final data = await prepare();
+    if (data == null) return;
+    check();
+    var next = 0;
+    for (final chunk in mapChunks(data)) {
+      await _serial(() async {
+        check();
+        final reply = await _request(chunk, {0xf0});
+        check();
+        next += chunk.length - 8;
+        if (!mapAcknowledged(reply, next)) {
+          throw StateError('Map transfer failed');
+        }
+      });
+    }
   }
 
   Future<HandheldReport?> readSelectedReport() {

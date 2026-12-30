@@ -9,6 +9,8 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import '../platform/tmap.dart';
+import '../platform/companion.dart';
+import '../protocol/handheld_map.dart';
 import 'island_components.dart';
 import 'poi_search.dart';
 import 'map_poi_layout.dart';
@@ -532,6 +534,69 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       ),
     ),
   );
+  bool transferring = false;
+  Future<void> copySheet(Companion radio) async {
+    final source = map?.tmap;
+    if (source == null || transferring || busy) return;
+    final centre = controller.camera.center;
+    final sheet = HandheldMap(centre, detail: controller.camera.zoom >= 14);
+    var confirmed = false;
+    setState(() => transferring = true);
+    try {
+      await radio.copyMapSheet(() async {
+        confirmed =
+            await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const LText(
+                  'Copy area to T9',
+                  textAlign: TextAlign.center,
+                ),
+                content: const LText(
+                  'Copy a map around the screen centre and up to 32 public places to your paired T9? This replaces the previous map. It stays in memory until power off. No GPS fix or messages are copied.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const LText('Cancel'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const LText('Copy area to T9'),
+                  ),
+                ],
+              ),
+            ) ??
+            false;
+        if (!confirmed || !mounted || map?.tmap != source) return null;
+        final data = await sheet.fromTmap(source);
+        if (!mounted || map?.tmap != source) {
+          throw StateError('Map changed');
+        }
+        return data;
+      });
+      if (mounted && confirmed && map?.tmap == source) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: LText('Map copied. Open Offline map on the T9.'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: LText(
+              'Map not confirmed. Check Bluetooth and choose an area inside the saved map.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => transferring = false);
+    }
+  }
+
   Future<void> searchPois() async {
     final native = map?.tmap;
     if (native == null) return;
@@ -569,6 +634,14 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   Widget build(BuildContext context) {
     final data = map;
     final app = widget.app;
+    final radio = app?.radio;
+    final mapRadio =
+        radio is Companion &&
+            radio.supportsHandheldMap &&
+            app?.isDemo == false &&
+            data?.tmap != null
+        ? radio
+        : null;
     final heatTags = ({
       ...app?.tags ?? <String>{},
       ...app?.heatmap.tags(DateTime.now()) ?? <String>{},
@@ -602,8 +675,12 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
           if (app != null)
             PopupMenuButton<String>(
               tooltip: tr(context, "Map tools"),
-              enabled: !busy,
+              enabled: !busy && !transferring,
               onSelected: (value) {
+                if (value == 't9' && mapRadio != null) {
+                  copySheet(mapRadio);
+                  return;
+                }
                 if (value == 'import') {
                   manageMaps();
                 } else if (value == 'bundled') {
@@ -624,6 +701,11 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                 }
               },
               itemBuilder: (_) => [
+                if (mapRadio != null)
+                  const PopupMenuItem(
+                    value: 't9',
+                    child: LText('Copy area to T9'),
+                  ),
                 const PopupMenuItem(
                   value: 'import',
                   child: LText("Import offline map"),
@@ -696,7 +778,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                 ],
               ),
             ),
-          if (busy) const IslandProgress(),
+          if (busy || transferring) const IslandProgress(),
           if (error != null)
             MaterialBanner(
               content: Text(tr(context, error!)),

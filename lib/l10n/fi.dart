@@ -733,4 +733,8 @@ const finnish = <String, String>{
   "Review a T9 report": "Tarkista T9-ilmoitus",
   "On a received Tag message, press * then # and allow one transfer. Tap here to review before submitting.": "Paina vastaanotetun Tag-viestin kohdalla * ja sitten # ja salli kertasiirto. Tarkista ilmoitus tästä ennen lähettämistä.",
   "Allow the selected message on your T9, then try again within 60 seconds.": "Salli valitun viestin siirto T9-laitteella ja yritä uudelleen 60 sekunnin kuluessa.",
+  "Copy area to T9": "Kopioi alue T9:ään",
+  "Copy a map around the screen centre and up to 32 public places to your paired T9? This replaces the previous map. It stays in memory until power off. No GPS fix or messages are copied.": "Kopioidaanko näytön keskikohdan ympäristö ja enintään 32 julkista paikkaa paritettuun T9-laitteeseen? Kartta korvaa edellisen ja säilyy muistissa virran katkaisuun asti. GPS-sijaintia tai viestejä ei kopioida.",
+  "Map copied. Open Offline map on the T9.": "Kartta kopioitu. Avaa T9:n offline-kartta.",
+  "Map not confirmed. Check Bluetooth and choose an area inside the saved map.": "Kopiointia ei vahvistettu. Tarkista Bluetooth ja valitse alue tallennetun kartan sisältä.",
 };

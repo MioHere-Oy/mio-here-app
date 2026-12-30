@@ -578,5 +578,9 @@
   "{0}{1}{2}",
   "Review a T9 report",
   "On a received Tag message, press * then # and allow one transfer. Tap here to review before submitting.",
-  "Allow the selected message on your T9, then try again within 60 seconds."
+  "Allow the selected message on your T9, then try again within 60 seconds.",
+  "Copy area to T9",
+  "Copy a map around the screen centre and up to 32 public places to your paired T9? This replaces the previous map. It stays in memory until power off. No GPS fix or messages are copied.",
+  "Map copied. Open Offline map on the T9.",
+  "Map not confirmed. Check Bluetooth and choose an area inside the saved map."
 ]
