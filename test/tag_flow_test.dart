@@ -10,7 +10,47 @@ import 'package:miohere_app/domain/mesh.dart';
 import 'package:miohere_app/protocol/institutions.dart';
 import 'package:miohere_app/protocol/wire.dart';
 
+class _KeyboardRadio extends _Radio implements LocalTagRadio {
+  _KeyboardRadio() : super(7, 0);
+  @override
+  bool get managesLocalTags => true;
+}
+
 void main() {
+  test(
+    'an earlier phone exit must not delete a later keyboard rejoin',
+    () async {
+      for (final radio in [_KeyboardRadio(), _Radio(1, 0)]) {
+        radio.other = _Radio(2, 0);
+        final store = _Store();
+        final app = MioHere(radio, store);
+        addTearDown(app.dispose);
+        final name = tagChannel('hiking');
+        await app.addTag('hiking');
+        await app.allowTag('hiking');
+        expect(radio.slots.containsKey(name), isTrue);
+        await app.leaveTag('hiking');
+        expect(radio.slots.containsKey(name), isFalse);
+        // The radio has independently acquired the same channel since exit.
+        radio.slots[name] = 17;
+        final restored = MioHere(radio, store);
+        addTearDown(restored.dispose);
+        await restored.load();
+        await restored.setupRadio();
+        expect(restored.joined, isEmpty);
+        expect(restored.exited, contains('hiking'));
+        if (radio is _KeyboardRadio) {
+          expect(radio.slots[name], 17);
+          await restored.allowTag('hiking');
+          expect(restored.joined, contains('hiking'));
+          await restored.leaveTag('hiking');
+          expect(radio.slots.containsKey(name), isFalse);
+        } else {
+          expect(radio.slots.containsKey(name), isFalse);
+        }
+      }
+    },
+  );
   test(
     'hiding advanced controls preserves saved business timing without radio writes',
     () async {

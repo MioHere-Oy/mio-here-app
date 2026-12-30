@@ -37,7 +37,10 @@ The Card illustration is a product illustration. OTA still validates the radio's
 The keyboard radio and BLE-only T9 both advertise MioHere T9. The App
 checks the connected hardware field before enabling the extra commands.
 Connect once after each cold boot to supply time. Local radio history
-does not synchronize back to the phone.
+does not synchronize back to the phone. Stopping a Tag while connected
+releases the shared radio slot. A past phone exit is never replayed as a
+deletion on a keyboard T9. If you stop listening while disconnected, also
+remove the Tag on the T9 to stop its independent receiver.
 
 - Map tools > Copy area to T9 transfers one region from a local TMAP
   package, with up to 32 named places. Zoom to level 14 for street detail.

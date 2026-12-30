@@ -68,6 +68,11 @@ abstract interface class NodeAvatarRadio {
   bool get supportsNodeAvatars;
 }
 
+/// A radio with its own editor can rejoin a channel while disconnected.
+abstract interface class LocalTagRadio {
+  bool get managesLocalTags;
+}
+
 abstract interface class MeshRadio {
   Uint8List? get publicKey;
   Stream<GroupData> get groups;

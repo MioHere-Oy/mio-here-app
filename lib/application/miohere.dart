@@ -283,11 +283,17 @@ class MioHere extends ChangeNotifier {
     }
     if (joined.isNotEmpty) await _channel(discoveryChannel);
     if (joined.isNotEmpty) _ensureObservationTimer();
-    for (final tag in exited.toList()) {
-      await _guard(() async {
-        final name = tagChannel(tag);
-        await radio.releaseChannel(name, digestPrefix(utf8.encode(name), 16));
-      });
+    // An exit is phone history, not permission to delete a channel that was
+    // later re-created on a standalone radio. A live leaveTag still releases it.
+    final locallyManaged =
+        radio is LocalTagRadio && (radio as LocalTagRadio).managesLocalTags;
+    if (!locallyManaged) {
+      for (final tag in exited.toList()) {
+        await _guard(() async {
+          final name = tagChannel(tag);
+          await radio.releaseChannel(name, digestPrefix(utf8.encode(name), 16));
+        });
+      }
     }
     for (final tag in joined.toList()) {
       await _guard(() async {

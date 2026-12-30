@@ -72,7 +72,10 @@ class Companion
         DirectRadio,
         NodeRouteRadio,
         BusinessStateRadio,
+        LocalTagRadio,
         NodeAvatarRadio {
+  @override
+  bool get managesLocalTags => hardware == 'MioHere T9 Keyboard';
   final _businessStates = StreamController<void>.broadcast();
   @override
   Stream<void> get businessStateChanges => _businessStates.stream;
@@ -141,8 +144,7 @@ class Companion
     return m != null && (int.parse(m[1]!) > 0 || int.parse(m[2]!) >= 9);
   }
 
-  bool get supportsHandheldMap =>
-      hardware == 'MioHere T9 Keyboard' && businessReady;
+  bool get supportsHandheldMap => managesLocalTags && businessReady;
   Future<void> copyMapSheet(Future<Uint8List?> Function() prepare) async {
     final session = _generation;
     void check() {
@@ -185,11 +187,9 @@ class Companion
     });
   }
 
-  bool get supportsHandheldReports =>
-      hardware == 'MioHere T9 Keyboard' && businessReady;
+  bool get supportsHandheldReports => managesLocalTags && businessReady;
 
-  bool get supportsHandheldFeeds =>
-      hardware == 'MioHere T9 Keyboard' && businessReady;
+  bool get supportsHandheldFeeds => managesLocalTags && businessReady;
 
   Future<void> copyPublisher(
     Institution institution,
