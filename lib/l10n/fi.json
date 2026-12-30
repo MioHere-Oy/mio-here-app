@@ -724,5 +724,9 @@
   "Checking radio authorization": "Tarkistetaan radion valtuutusta.",
   "Start listening to this channel to send": "Aloita tämän kanavan kuuntelu lähettääksesi viestejä.",
   "Synchronize phone time": "Synkronoi puhelimen aika",
-  "Sending is not available in this channel": "Tällä kanavalla ei voi lähettää viestejä."
+  "Sending is not available in this channel": "Tällä kanavalla ei voi lähettää viestejä.",
+  "Copy a signing key to this T9 for offline announcements. Remove it separately on the radio.": "Kopioi allekirjoitusavain T9-radioon offline-tiedotteita varten. Poista avain erikseen radiosta.",
+  "Copy to T9 · {0}": "Kopioi T9-radioon · {0}",
+  "Signing key saved on T9": "Allekirjoitusavain tallennettu T9-radioon",
+  "Check the radio’s subscription slots, key and clock, then retry.": "Tarkista radion tilausten määrä, avain ja kellonaika ja yritä uudelleen."
 }

@@ -1,4 +1,6 @@
 import 'radio_lifecycle.dart';
+import '../protocol/handheld_feed.dart';
+import '../protocol/institutions.dart';
 import 'restart_completion.dart';
 import 'background_radio_session.dart';
 import '../domain/battery.dart';
@@ -135,6 +137,40 @@ class Companion
   bool get supportsBusinessSettings {
     final m = RegExp(r'^MioHere-(\d+)\.(\d+)\.(\d+)$').firstMatch(firmware);
     return m != null && (int.parse(m[1]!) > 0 || int.parse(m[2]!) >= 9);
+  }
+
+  bool get supportsHandheldFeeds =>
+      hardware == 'MioHere T9 Keyboard' && businessReady;
+
+  Future<void> copyPublisher(
+    Institution institution,
+    PublisherGrant grant,
+  ) async {
+    final generation = _generation;
+    if (!supportsHandheldFeeds) {
+      throw StateError(
+        'Connect an authorized radio before changing business settings',
+      );
+    }
+    final command = await handheldFeedCommand(
+      institution,
+      grant,
+      DateTime.now().millisecondsSinceEpoch ~/ 1000,
+    );
+    if (generation != _generation || !supportsHandheldFeeds) {
+      throw StateError('Radio session changed');
+    }
+    await _serial(() async {
+      if (!supportsHandheldFeeds || generation != _generation) {
+        throw StateError('Radio session changed');
+      }
+      final reply = await _request(command, {0xf0});
+      if (!handheldFeedSaved(reply)) {
+        throw StateError(
+          'Check the radio’s subscription slots, key and clock, then retry.',
+        );
+      }
+    });
   }
 
   Future<RadioBusinessSettings> readBusinessSettings() => _serial(() async {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:miohere_app/protocol/handheld_feed.dart';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miohere_app/protocol/institutions.dart';
@@ -45,6 +46,38 @@ print(json.dumps({'package':package,'expired':expired,'expired_identity':old,'ot
 
   Map<String, dynamic> copy() =>
       jsonDecode(jsonEncode(fixture['package'])) as Map<String, dynamic>;
+
+  test('keyboard grant preserves signed fields and refuses expiry', () async {
+    final org = (await Institution.importMaterial(
+      jsonEncode(copy()),
+      authority: authority,
+    )).single;
+    final grant = org.publishers.single;
+    final bytes = await handheldFeedCommand(org, grant, grant.start);
+    const exportPath = String.fromEnvironment('T9_PUBLIC_TEST_VECTOR');
+    if (exportPath.isNotEmpty) {
+      await File(
+        exportPath,
+      ).writeAsBytes([...bytes, ...fromHex(fixture['message'])]);
+    }
+    expect(bytes.sublist(0, 5), [240, 77, 72, 1, 12]);
+    expect(hex(bytes.sublist(5, 37)), org.root);
+    expect(bytes.sublist(37, 69), grant.publicKey);
+    expect(read32(bytes, 69), grant.start);
+    expect(read32(bytes, 73), grant.end);
+    expect(bytes.sublist(77, 141), grant.signature);
+    expect(read32(bytes, 141), org.identity.start);
+    expect(read32(bytes, 145), org.identity.end);
+    expect(bytes[149], bytes.length - 150);
+    expect(utf8.decode(bytes.sublist(150)), org.name);
+    await expectLater(
+      handheldFeedCommand(org, grant, grant.end + 1),
+      throwsFormatException,
+    );
+    expect(handheldFeedSaved([240, 77, 72, 1, 12, 0]), isTrue);
+    expect(handheldFeedSaved([240, 77, 72, 1, 11, 0]), isFalse);
+    expect(handheldFeedSaved([240, 77, 72, 1, 12, 4]), isFalse);
+  });
 
   test(
     'signed channel introduction is readable and cannot be replaced',

@@ -21,6 +21,7 @@ String userError(Object error) {
   }
   final text = error.toString().toLowerCase();
   const validationMessages = {
+    'Check the radio’s subscription slots, key and clock, then retry.',
     'Update the radio firmware to configure mesh forwarding',
     'Connect an authorized radio before changing business settings',
     'The radio could not save or confirm these business settings. Reconnect and try again.',

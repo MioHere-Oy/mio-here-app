@@ -1,4 +1,5 @@
 import '../l10n/ui_strings.dart';
+import '../platform/companion.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../application/miohere.dart';
@@ -173,6 +174,55 @@ class _InstitutionDetailsPageState extends State<InstitutionDetailsPage> {
                     ),
                   ],
                 ),
+                if (subscribed &&
+                    app.radio is Companion &&
+                    (app.radio as Companion).supportsHandheldFeeds &&
+                    institution.publishers.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  const LText(
+                    "Copy a signing key to this T9 for offline announcements. Remove it separately on the radio.",
+                  ),
+                  for (final grant in institution.publishers)
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.bluetooth_connected),
+                      label: LText(
+                        "Copy to T9 · {0}",
+                        args: [grant.id.substring(0, 8)],
+                      ),
+                      onPressed: working
+                          ? null
+                          : () => run(() async {
+                              final trusted = app.trusted[institution.id];
+                              if (trusted == null ||
+                                  !app.followed.contains(institution.id) ||
+                                  trusted.root != institution.root ||
+                                  !trusted.publishers.any(
+                                    (g) =>
+                                        g.id == grant.id &&
+                                        g.start == grant.start &&
+                                        g.end == grant.end,
+                                  )) {
+                                throw StateError('Review and subscribe');
+                              }
+                              await (app.radio as Companion).copyPublisher(
+                                trusted,
+                                trusted.publishers.firstWhere(
+                                  (g) =>
+                                      g.id == grant.id &&
+                                      g.start == grant.start &&
+                                      g.end == grant.end,
+                                ),
+                              );
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: LText("Signing key saved on T9"),
+                                  ),
+                                );
+                              }
+                            }),
+                    ),
+                ],
                 if (error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
