@@ -97,6 +97,24 @@ class FirmwareImage {
           metadata['sha256'] != digest) {
         throw const FormatException('Firmware size or SHA-256 does not match');
       }
+      // Both T9 models share the bootloader family. Reject accidental
+      // re-labelling even if the binary digest and DFU CRC are correct.
+      final applicationBytes = latin1.decode(binary);
+      final keyboard = applicationBytes.contains('MioHere T9 Keyboard\x00');
+      if (keyboard != (board == 'miohere_t9_keyboard') ||
+          (keyboard && applicationBytes.contains('MioHere Card\x00'))) {
+        throw const FormatException(
+          'Firmware board does not match the application',
+        );
+      }
+      if (keyboard) {
+        final compiled = RegExp(
+          r'(?<![A-Za-z0-9-])MioHere-\d+\.\d+\.\d+\x00',
+        ).allMatches(applicationBytes).map((match) => match.group(0)).toSet();
+        if (compiled.length != 1 || !compiled.contains('$version\x00')) {
+          throw const FormatException('Keyboard firmware version mismatch');
+        }
+      }
       final vectors = ByteData.sublistView(binary);
       final stack = vectors.getUint32(0, Endian.little);
       final reset = vectors.getUint32(4, Endian.little);
