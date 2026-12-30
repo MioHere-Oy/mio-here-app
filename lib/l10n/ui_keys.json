@@ -575,5 +575,8 @@
   "{0} · {1}\n{2}",
   "{0}%",
   "{0}, {1}",
-  "{0}{1}{2}"
+  "{0}{1}{2}",
+  "Review a T9 report",
+  "On a received Tag message, press * then # and allow one transfer. Tap here to review before submitting.",
+  "Allow the selected message on your T9, then try again within 60 seconds."
 ]

@@ -896,6 +896,30 @@ class _ShellState extends State<Shell> {
     );
   }
 
+  Future<void> openHandheldReport() async {
+    final message = await radio.readSelectedReport();
+    if (!mounted) return;
+    if (message == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: LText(
+            'Allow the selected message on your T9, then try again within 60 seconds.',
+          ),
+        ),
+      );
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContentReportPage(
+          node: message.node,
+          text: message.text,
+          receivedAt: message.receivedAt,
+        ),
+      ),
+    );
+  }
+
   List<Widget> device() => [
     intro(
       tr(context, "Your device"),
@@ -1084,6 +1108,19 @@ class _ShellState extends State<Shell> {
                 settings.txPowerDbm,
               ],
             ),
+          ),
+        ),
+      if (!app.isDemo &&
+          radio.supportsHandheldReports &&
+          configuredContentReports.configured)
+        card(
+          ListTile(
+            leading: const Icon(Icons.flag_outlined),
+            title: const LText('Review a T9 report'),
+            subtitle: const LText(
+              'On a received Tag message, press * then # and allow one transfer. Tap here to review before submitting.',
+            ),
+            onTap: busy ? null : () => run(openHandheldReport),
           ),
         ),
       if (Platform.isAndroid || Platform.isIOS) ...[

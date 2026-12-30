@@ -730,4 +730,7 @@ const finnish = <String, String>{
   "Copy to T9 · {0}": "Kopioi T9-radioon · {0}",
   "Signing key saved on T9": "Allekirjoitusavain tallennettu T9-radioon",
   "Check the radio’s subscription slots, key and clock, then retry.": "Tarkista radion tilausten määrä, avain ja kellonaika ja yritä uudelleen.",
+  "Review a T9 report": "Tarkista T9-ilmoitus",
+  "On a received Tag message, press * then # and allow one transfer. Tap here to review before submitting.": "Paina vastaanotetun Tag-viestin kohdalla * ja sitten # ja salli kertasiirto. Tarkista ilmoitus tästä ennen lähettämistä.",
+  "Allow the selected message on your T9, then try again within 60 seconds.": "Salli valitun viestin siirto T9-laitteella ja yritä uudelleen 60 sekunnin kuluessa.",
 };

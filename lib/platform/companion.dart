@@ -1,5 +1,6 @@
 import 'radio_lifecycle.dart';
 import '../protocol/handheld_feed.dart';
+import '../protocol/handheld_report.dart';
 import '../protocol/institutions.dart';
 import 'restart_completion.dart';
 import 'background_radio_session.dart';
@@ -138,6 +139,25 @@ class Companion
     final m = RegExp(r'^MioHere-(\d+)\.(\d+)\.(\d+)$').firstMatch(firmware);
     return m != null && (int.parse(m[1]!) > 0 || int.parse(m[2]!) >= 9);
   }
+
+  Future<HandheldReport?> readSelectedReport() {
+    final session = _generation;
+    void check() {
+      if (!supportsHandheldReports || session != _generation) {
+        throw StateError('Radio session changed');
+      }
+    }
+
+    return _serial(() async {
+      check();
+      final reply = await _request(readHandheldReport, {0xf0});
+      check();
+      return decodeHandheldReport(reply);
+    });
+  }
+
+  bool get supportsHandheldReports =>
+      hardware == 'MioHere T9 Keyboard' && businessReady;
 
   bool get supportsHandheldFeeds =>
       hardware == 'MioHere T9 Keyboard' && businessReady;
