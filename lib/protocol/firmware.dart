@@ -28,6 +28,7 @@ class FirmwareImage {
   static const appLimit = 0xCC000;
   static const boards = {
     'miohere_t9': 'MioHere T9',
+    'miohere_t9_keyboard': 'MioHere T9 Keyboard',
     'lilygo_t_echo': 'LilyGo T-Echo',
     'miohere_card': 'MioHere Card',
   };
@@ -159,7 +160,11 @@ int firmwareCrc16(List<int> bytes) {
 
 /// USB recovery is also application-only and must reproduce the verified image.
 void verifyRecoveryUf2(Uint8List bytes, FirmwareImage image) {
-  const families = {'miohere_t9': 0x239a0029, 'lilygo_t_echo': 0xada52840};
+  const families = {
+    'miohere_t9': 0x239a0029,
+    'miohere_t9_keyboard': 0x239a0029,
+    'lilygo_t_echo': 0xada52840,
+  };
   final family = families[image.board];
   if (family == null ||
       bytes.isEmpty ||
