@@ -356,6 +356,7 @@
   "Last known position · {0} · ±{1} m": "Viimeisin tunnettu sijainti · {0} · ±{1} m",
   "GPS fix · {0} · ±{1} m": "GPS-paikannus · {0} · ±{1} m",
   "Approximate {0} km area · protects your privacy · {1}": "Likimääräinen {0} km:n alue · Suojaa yksityisyyttäsi · {1}",
+  "MioHere T9 illustration": "MioHere T9:n kuvitus",
   "MioHere Card illustration": "MioHere Cardin kuvitus",
   "Reconnect your radio": "Yhdistä radiosi uudelleen",
   "Tap your saved radio to reconnect. Bluetooth pairing is kept when MioHere pauses or disconnects.": "Yhdistä uudelleen napauttamalla tallennettua radiota. Bluetooth-paritus säilyy, kun MioHere keskeytyy tai yhteys katkeaa.",

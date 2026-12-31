@@ -896,6 +896,27 @@ class _ShellState extends State<Shell> {
     );
   }
 
+  Widget connectedRadioArtwork() {
+    final t9 =
+        radio.hardware == 'MioHere T9' ||
+        radio.hardware == 'MioHere T9 Keyboard';
+    if (!t9 && radio.hardware != 'MioHere Card') {
+      return const Icon(Icons.radio_rounded, size: 72);
+    }
+    return Image.asset(
+      t9
+          ? 'assets/branding/miohere-t9-cartoon-v1.png'
+          : 'assets/branding/miohere-card-cartoon-v2.png',
+      key: ValueKey(
+        t9 ? 'connected-t9-illustration' : 'connected-card-illustration',
+      ),
+      fit: BoxFit.contain,
+      semanticLabel: t9
+          ? tr(context, 'MioHere T9 illustration')
+          : tr(context, 'MioHere Card illustration'),
+    );
+  }
+
   Future<void> openHandheldReport() async {
     final message = await radio.readSelectedReport();
     if (!mounted) return;
@@ -999,12 +1020,7 @@ class _ShellState extends State<Shell> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: busy ? null : showDeviceDetails,
-                  child: Image.asset(
-                    'assets/branding/miohere-card-cartoon-v2.png',
-                    key: const ValueKey('connected-card-illustration'),
-                    fit: BoxFit.contain,
-                    semanticLabel: tr(context, 'MioHere Card illustration'),
-                  ),
+                  child: connectedRadioArtwork(),
                 ),
               ),
             ),

@@ -421,31 +421,43 @@ void main() {
       expect(find.text('No ignored nodes'), findsOneWidget);
     },
   );
-  testWidgets(
-    'Card illustration appears for the connected T9 and hides after disconnecting',
-    (tester) async {
-      final radio = _TestRadio()..active = true;
-      await _open(tester, radio, _MemoryStore());
-      await tester.pumpAndSettle();
-      final illustration = find.byKey(
-        const ValueKey('connected-card-illustration'),
-      );
-      expect(illustration, findsOneWidget);
-      final image = tester.widget<Image>(illustration);
-      expect(
-        (image.image as AssetImage).assetName,
-        'assets/branding/miohere-card-cartoon-v2.png',
-      );
-      await _tap(tester, illustration);
-      expect(find.text('Device details'), findsOneWidget);
-      Navigator.of(tester.element(find.text('Device details'))).pop();
-      await tester.pumpAndSettle();
-      await _tap(tester, find.text('Disconnect'));
-      expect(illustration, findsNothing);
-      expect(find.text('Your device'), findsOneWidget);
-    },
-  );
-
+  for (final hardware in [
+    'MioHere T9',
+    'MioHere T9 Keyboard',
+    'MioHere Card',
+  ]) {
+    testWidgets(
+      'Correct illustration for $hardware hides after disconnecting',
+      (tester) async {
+        final t9 = hardware != 'MioHere Card';
+        final radio = _TestRadio()
+          ..active = true
+          ..hardware = hardware;
+        await _open(tester, radio, _MemoryStore());
+        await tester.pumpAndSettle();
+        final illustration = find.byKey(
+          ValueKey(
+            t9 ? 'connected-t9-illustration' : 'connected-card-illustration',
+          ),
+        );
+        expect(illustration, findsOneWidget);
+        final image = tester.widget<Image>(illustration);
+        expect(
+          (image.image as AssetImage).assetName,
+          t9
+              ? 'assets/branding/miohere-t9-cartoon-v1.png'
+              : 'assets/branding/miohere-card-cartoon-v2.png',
+        );
+        await _tap(tester, illustration);
+        expect(find.text('Device details'), findsOneWidget);
+        Navigator.of(tester.element(find.text('Device details'))).pop();
+        await tester.pumpAndSettle();
+        await _tap(tester, find.text('Disconnect'));
+        expect(illustration, findsNothing);
+        expect(find.text('Your device'), findsOneWidget);
+      },
+    );
+  }
   testWidgets('channel badge clears only on the visible resumed conversation', (
     tester,
   ) async {

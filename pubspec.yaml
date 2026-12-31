@@ -52,6 +52,7 @@ flutter:
     - assets/branding/miohere-logo.png
     - assets/branding/miohere-logo.svg
     - assets/branding/miohere-card-cartoon-v2.png
+    - assets/branding/miohere-t9-cartoon-v1.png
     - assets/fonts/NotoSansSC-OFL.txt
     - assets/fonts/OFL-Nunito.txt
     - third_party/animal-island-ui-LICENSE
