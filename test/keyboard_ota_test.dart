@@ -48,11 +48,10 @@ void main() {
   });
   const root = String.fromEnvironment('T9_OTA_BUILD_ROOT');
   test(
-    'real keyboard, companion T9 and Card applications cannot be interchanged',
+    'real T9 and Card releases reject cross-flashing and legacy targets',
     () async {
       final environments = {
         keyboard: 'miohere_t9_keyboard',
-        'miohere_t9': 'miohere_t9_companion_ble',
         'miohere_card': 'miohere-card',
       };
       final images = <String, FirmwareImage>{};
@@ -63,7 +62,7 @@ void main() {
         final image = FirmwareImage.parse(bytes);
         images[entry.key] = image;
         expect(image.board, entry.key);
-        for (final board in environments.keys) {
+        for (final board in [...environments.keys, 'miohere_t9']) {
           final actual = FirmwareImage.boards[board]!;
           if (board == entry.key) {
             image.checkHardware(actual);
@@ -88,13 +87,13 @@ void main() {
       ).readAsBytesSync();
       verifyRecoveryUf2(uf2, image);
       expect(
-        () => verifyRecoveryUf2(uf2, images['miohere_t9']!),
+        () => verifyRecoveryUf2(
+          uf2,
+          FirmwareImage.parse(package(version: 'MioHere-0.11.1')),
+        ),
         throwsFormatException,
       );
-      for (final path in [
-        'miohere_t9_companion_ble/firmware-t9.uf2',
-        'miohere-card/firmware-card.uf2',
-      ]) {
+      for (final path in ['miohere-card/firmware-card.uf2']) {
         expect(
           () => verifyRecoveryUf2(File('$root/$path').readAsBytesSync(), image),
           throwsFormatException,
@@ -120,7 +119,7 @@ void main() {
       update.dispose();
     },
     skip: root.isEmpty
-        ? 'Set T9_OTA_BUILD_ROOT to the three built targets'
+        ? 'Set T9_OTA_BUILD_ROOT to the two built targets'
         : false,
   );
 }

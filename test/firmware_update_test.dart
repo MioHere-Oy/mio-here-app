@@ -263,8 +263,7 @@ void main() {
       // Opt-in integration against explicitly supplied, real firmware artifacts.
       final buildRoot = Platform.environment['MIOHERE_FIRMWARE_BUILD_ROOT']!;
       for (final entry in {
-        'miohere_t9_companion_ble': 'miohere_t9',
-        'lilygo_t_echo_companion_ble': 'lilygo_t_echo',
+        'miohere_t9_keyboard': 'miohere_t9_keyboard',
         'miohere-card': 'miohere_card',
       }.entries) {
         final file = File(
