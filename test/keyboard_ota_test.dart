@@ -36,6 +36,16 @@ void main() {
       );
     },
   );
+  test('legacy T9 cannot receive new production releases', () {
+    expect(
+      () => FirmwareImage.parse(package(version: 'MioHere-0.11.2')),
+      throwsFormatException,
+    );
+    expect(
+      FirmwareImage.parse(package(version: 'MioHere-0.11.1')).board,
+      'miohere_t9',
+    );
+  });
   const root = String.fromEnvironment('T9_OTA_BUILD_ROOT');
   test(
     'real keyboard, companion T9 and Card applications cannot be interchanged',
@@ -60,12 +70,10 @@ void main() {
             continue;
           }
           expect(() => image.checkHardware(actual), throwsFormatException);
-          if (board == keyboard || entry.key == keyboard) {
-            expect(
-              () => FirmwareImage.parse(relabel(bytes, board)),
-              throwsFormatException,
-            );
-          }
+          expect(
+            () => FirmwareImage.parse(relabel(bytes, board)),
+            throwsFormatException,
+          );
         }
       }
       final image = images[keyboard]!;

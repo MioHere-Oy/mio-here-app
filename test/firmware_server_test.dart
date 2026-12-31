@@ -42,24 +42,49 @@ void main() {
       return bytes;
     },
   );
-  test('keyboard T9 accepts only its own catalog and binary identity', () async {
-    final catalog = server([
-      release(board: 'miohere_card', version: 'MioHere-9.0.0'),
-      release(version: 'MioHere-8.0.0'),
-      release(board: 'miohere_t9_keyboard'),
-    ]);
-    final match = await catalog.check('MioHere T9 Keyboard', 'MioHere-0.5.6');
-    expect(match!.version, 'MioHere-0.5.7');
-    // A correctly hashed legacy T9 ZIP is still the wrong board.
-    await expectLater(
-      catalog.download(match, 'MioHere T9 Keyboard'),
-      throwsFormatException,
-    );
-    final onlyKeyboard = server([release(board: 'miohere_t9_keyboard')]);
-    for (final model in ['MioHere T9', 'MioHere Card']) {
-      expect(await onlyKeyboard.check(model, 'MioHere-0.5.6'), isNull);
-    }
-  });
+  test(
+    'legacy radios never select new keyboard or mislabelled releases',
+    () async {
+      final catalog = server([
+        release(version: 'MioHere-0.11.1'),
+        release(version: 'MioHere-0.11.2'),
+        release(board: 'miohere_t9_keyboard', version: 'MioHere-0.11.2'),
+        release(board: 'miohere_card', version: 'MioHere-0.11.2'),
+      ]);
+      expect(
+        (await catalog.check('MioHere T9', 'MioHere-0.10.1'))!.version,
+        'MioHere-0.11.1',
+      );
+      expect(await catalog.check('MioHere T9', 'MioHere-0.11.1'), isNull);
+      for (final hw in ['MioHere Card', 'MioHere T9 Keyboard']) {
+        expect(
+          (await catalog.check(hw, 'MioHere-0.11.1'))!.version,
+          'MioHere-0.11.2',
+        );
+      }
+    },
+  );
+  test(
+    'keyboard T9 accepts only its own catalog and binary identity',
+    () async {
+      final catalog = server([
+        release(board: 'miohere_card', version: 'MioHere-9.0.0'),
+        release(version: 'MioHere-8.0.0'),
+        release(board: 'miohere_t9_keyboard'),
+      ]);
+      final match = await catalog.check('MioHere T9 Keyboard', 'MioHere-0.5.6');
+      expect(match!.version, 'MioHere-0.5.7');
+      // A correctly hashed legacy T9 ZIP is still the wrong board.
+      await expectLater(
+        catalog.download(match, 'MioHere T9 Keyboard'),
+        throwsFormatException,
+      );
+      final onlyKeyboard = server([release(board: 'miohere_t9_keyboard')]);
+      for (final model in ['MioHere T9', 'MioHere Card']) {
+        expect(await onlyKeyboard.check(model, 'MioHere-0.5.6'), isNull);
+      }
+    },
+  );
   test(
     'select newest matching board using numeric version comparison',
     () async {

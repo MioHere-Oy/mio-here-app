@@ -107,12 +107,49 @@ class FirmwareImage {
           'Firmware board does not match the application',
         );
       }
-      if (keyboard) {
+      final card = applicationBytes.contains('MioHere Card\x00');
+      if (card != (board == 'miohere_card')) {
+        throw const FormatException(
+          'Card hardware does not match the application',
+        );
+      }
+      if (keyboard || card) {
         final compiled = RegExp(
           r'(?<![A-Za-z0-9-])MioHere-\d+\.\d+\.\d+\x00',
         ).allMatches(applicationBytes).map((match) => match.group(0)).toSet();
         if (compiled.length != 1 || !compiled.contains('$version\x00')) {
-          throw const FormatException('Keyboard firmware version mismatch');
+          throw const FormatException('Firmware version mismatch');
+        }
+      }
+      // Preserve the legacy archive path, but do not install a new production
+      // image without the matching USB identity and readback receipt markers.
+      final parts = RegExp(
+        r'^MioHere-(\d+)\.(\d+)\.(\d+)$',
+      ).firstMatch(version);
+      if (parts != null &&
+          (int.parse(parts[1]!) > 0 ||
+              int.parse(parts[2]!) > 11 ||
+              (int.parse(parts[2]!) == 11 && int.parse(parts[3]!) >= 2))) {
+        if (board == 'miohere_t9') {
+          throw const FormatException('Unsupported legacy T9 release');
+        }
+        if (keyboard || card) {
+          const cardId = ',"board":"miohere_card","receipt_schema":1';
+          const keyboardId =
+              ',"board":"miohere_t9","variant":"keyboard","receipt_schema":1';
+          if (!applicationBytes.contains(keyboard ? keyboardId : cardId) ||
+              applicationBytes.contains(keyboard ? cardId : keyboardId) ||
+              !const [
+                'maintenance.identify.json',
+                'maintenance.status.json',
+                'maintenance.receipt.json',
+                '"manifest_hash"',
+                '"payload_hash"',
+                'STORAGE_MISMATCH',
+                'READBACK_FAILED',
+              ].every(applicationBytes.contains)) {
+            throw const FormatException('Missing USB receipt support');
+          }
         }
       }
       final vectors = ByteData.sublistView(binary);

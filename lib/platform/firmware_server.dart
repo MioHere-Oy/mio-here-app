@@ -112,6 +112,10 @@ class FirmwareServer {
           notes.length > 4000) {
         throw const FormatException('Invalid firmware release');
       }
+      // A shared BLE name does not make legacy radios keyboard devices.
+      if (board == 'miohere_t9' && compare(version, 'MioHere-0.11.1') > 0) {
+        continue;
+      }
       final download = endpoint.resolve(path);
       if (download.origin != endpoint.origin ||
           download.scheme != 'https' ||
